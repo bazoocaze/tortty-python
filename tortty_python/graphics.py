@@ -37,6 +37,7 @@ from .media import MEDIA_MAX
 
 SIXEL_MAX_PX = 16 << 20  # teto do bitmap: 16 MP (P83)
 SIXEL_MAX_SIDE = 8192  # e nenhum lado passa disso
+SIXEL_KEEP = 64  # sem `d=` nem id, o mais antigo sai com as colocações (P116)
 
 
 def png_size(data):
@@ -218,11 +219,12 @@ class Anim:
 
 
 class Image:
-    __slots__ = ("id", "width", "height", "fmt", "data", "frames", "anim", "stamp")
+    __slots__ = ("id", "width", "height", "fmt", "data", "frames", "anim", "stamp", "sixel")
 
-    def __init__(self, id_, width, height, fmt, data):
+    def __init__(self, id_, width, height, fmt, data, sixel=False):
         self.id, self.width, self.height = id_, width, height
         self.fmt, self.data = fmt, data
+        self.sixel = sixel  # P116: só o sixel entra no teto de 64
         self.frames = [Frame(fmt, data)]  # o frame 1 é o que veio na transmissão
         self.anim = Anim()
         self.stamp = next(_SERIAL)
@@ -450,10 +452,18 @@ class Graphics:
         ident = self._next_id
         self._next_id += 1
         # fmt 101 = ARGB32 pronto: o view.py entrega ao cairo sem cópia por pixel
-        self.images[ident] = Image(ident, w, h, 101, buf)
+        self.images[ident] = Image(ident, w, h, 101, buf, sixel=True)
+        self._prune_sixel()  # P116: sem `d=`, um por frame de vídeo crescia sem fim
         cols, rows = max(1, math.ceil(w / cw)), max(1, math.ceil(h / ch))
         self.placements.append(Placement(ident, cursor[0], cursor[1], cols, rows))
         return rows, True
+
+    def _prune_sixel(self):
+        """Só os 64 sixels mais novos ficam, com as colocações (P116, Rust)."""
+        ids = sorted(i for i, img in self.images.items() if img.sixel)
+        for drop in ids[: max(0, len(ids) - SIXEL_KEEP)]:
+            self.images.pop(drop, None)
+            self.placements = [p for p in self.placements if p.image_id != drop]
 
     # -- o protocolo --------------------------------------------------
     def handle(self, body, cursor=(0, 0), cell=(10, 19)):

@@ -862,6 +862,13 @@ a known temporary directory carrying `tty-graphics-protocol` goes (Rust
 or `/dev/shm`) — anything else is read but kept. A directory was never a
 picture and is refused before the delete.
 
+### P116 — Only the 64 newest sixels stay (2026-11-22)
+
+A sixel has no `d=` and no id, so one picture per frame of a video grew the map
+forever. `SIXEL_KEEP = 64` is the Rust number: past it the oldest go, with
+their placements — the ones on screen are the recent ones. An `Image` carries a
+`sixel` flag so the ceiling never touches kitty/iTerm2 pictures.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

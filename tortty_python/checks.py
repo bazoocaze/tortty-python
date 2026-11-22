@@ -690,6 +690,17 @@ def sixel_decoded():
     t.cell_size = (7, 16)
     t.feed("\x1bP>|XTVERSION(3.4.0)\x1b\\")
     assert not t.graphics.images and not _screen_text(t)
+    # P116: sem `d=` nem id, só os 64 mais novos ficam, com as colocações
+    t = Term(cols=20, rows=6)
+    t.cell_size = (7, 16)
+    for _ in range(70):
+        t.feed("\x1bP0;0;0q#0;2;50;50;50#0~\x1b\\")
+    vivas = [img for img in t.graphics.images.values() if img.sixel]
+    assert len(vivas) == 64, len(vivas)
+    assert len(t.graphics.images) == 64, len(t.graphics.images)
+    vivas_ids = {img.id for img in vivas}
+    assert {p.image_id for p in t.graphics.placements} <= vivas_ids
+    assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
 
 
 def huge_osc_is_linear():
