@@ -878,6 +878,36 @@ def frame_over_blend():
     assert tuple(g.images[6].argb(4)[4:8]) == (0, 255, 0, 255)
 
 
+def placement_crop():
+    """P118: `x=`/`y=`/`w=`/`h=` recorta a fonte; sem `c=`/`r=` as células seguem."""
+    import base64 as b64
+
+    from .graphics import Graphics
+
+    g = Graphics()
+    raw = b64.b64encode(bytes([1, 2, 3, 255]) * (20 * 19)).decode()
+    assert g.handle(f"Ga=t,f=32,s=20,v=19,i=11;{raw}")[0] == ["Gi=11;OK"]
+    assert g.handle("Ga=p,i=11")[0] == ["Gi=11;OK"]  # célula 10x19
+    full = g.placements[-1]
+    assert (full.cols, full.rows, full.crop) == (2, 1, (0, 0, 20, 19))
+    assert g.handle("Ga=p,i=11,x=10,y=9,w=10,h=10")[0] == ["Gi=11;OK"]
+    rec = g.placements[-1]
+    assert (rec.cols, rec.rows, rec.crop) == (1, 1, (10, 9, 10, 10))
+    assert g.handle("Ga=p,i=11,x=0,y=0,w=4,h=4,c=5,r=4")[0] == ["Gi=11;OK"]
+    exp = g.placements[-1]
+    assert (exp.cols, exp.rows, exp.crop) == (5, 4, (0, 0, 4, 4))
+    n = len(g.placements)  # fora da imagem: recusado, não clampado, nada posto
+    assert "EINVAL:crop outside the image" in g.handle("Ga=p,i=11,x=15,w=10")[0][0]
+    assert "EINVAL:crop outside the image" in g.handle("Ga=p,i=11,x=-1")[0][0]
+    assert "EINVAL:crop outside the image" in g.handle("Ga=p,i=11,w=0")[0][0]
+    assert len(g.placements) == n
+    # `a=T` com recorte ruim guarda a transmissão e recusa só a colocação
+    tiny = b64.b64encode(bytes([9, 9, 9, 255]) * 4).decode()
+    r = g.handle(f"Ga=T,f=32,s=2,v=2,i=12,x=9,w=9;{tiny}")
+    assert "EINVAL:crop outside the image" in r[0][0] and 12 in g.images
+    assert all(p.image_id != 12 for p in g.placements)
+
+
 def erasing_takes_the_picture():
     """P86: the cells are the picture's place — erasing them takes it (parity B3)."""
     rgba = base64.b64encode(bytes([200, 30, 30, 255]) * 16).decode()
@@ -2727,6 +2757,7 @@ ALL = (
     image_animation,
     image_z_and_compose,
     frame_over_blend,
+    placement_crop,
     erasing_takes_the_picture,
     wrap_and_control,
     deccawm,

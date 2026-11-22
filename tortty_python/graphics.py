@@ -306,10 +306,10 @@ def iterm_dim(spec, px, cell_len, total_px):
 
 
 class Placement:
-    __slots__ = ("image_id", "col", "row", "cols", "rows", "dx", "dy", "z")
+    __slots__ = ("image_id", "pid", "col", "row", "cols", "rows", "dx", "dy", "z", "crop")
 
-    def __init__(self, image_id, col, row, cols, rows, dx=0, dy=0, z=0):
-        self.image_id, self.col, self.row = image_id, col, row
+    def __init__(self, image_id, col, row, cols, rows, dx=0, dy=0, z=0, pid=0, crop=None):
+        self.image_id, self.pid, self.col, self.row = image_id, pid, col, row
         self.cols, self.rows = cols, rows
         # `z=`: maior fica na frente; negativo vai ATRÁS do texto (como no kitty)
         self.z = z
@@ -317,6 +317,9 @@ class Placement:
         # célula. É assim que o `icat` centraliza (ele move o cursor por
         # células inteiras e deixe o resto no offset).
         self.dx, self.dy = dx, dy
+        # `x=`/`y=`/`w=`/`h=`: o retângulo da FONTE a mostrar, em pixels da
+        # imagem; `None` é a imagem inteira (P118, kitty)
+        self.crop = crop
 
 
 class Graphics:
@@ -422,13 +425,27 @@ class Graphics:
 
     def _place(self, img, kv, cursor, cell):
         cw, ch = cell
-        cols = int(kv["c"]) if kv.get("c") else max(1, math.ceil(img.width / cw))
-        rows = int(kv["r"]) if kv.get("r") else max(1, math.ceil(img.height / ch))
+        iw, ih = max(1, img.width), max(1, img.height)
+        try:  # `x=`/`y=`/`w=`/`h=`: o recorte da fonte; fora dela, recusado (P118)
+            x = int(kv.get("x") or 0)
+            y = int(kv.get("y") or 0)
+            w = int(kv["w"]) if kv.get("w") else iw
+            h = int(kv["h"]) if kv.get("h") else ih
+            pid = int(kv.get("p", "0") or 0)
+        except ValueError:
+            return None
+        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > iw or y + h > ih:
+            return None
+        # sem `c=`/`r=`, as células seguem o recorte, não a imagem inteira
+        cols = int(kv["c"]) if kv.get("c") else max(1, math.ceil(w / cw))
+        rows = int(kv["r"]) if kv.get("r") else max(1, math.ceil(h / ch))
         col, row = cursor
         dx = int(kv.get("X") or 0)
         dy = int(kv.get("Y") or 0)
         z = int(kv.get("z") or 0)
-        self.placements.append(Placement(img.id, col, row, cols, rows, dx, dy, z))
+        self.placements.append(
+            Placement(img.id, col, row, cols, rows, dx, dy, z, pid, (x, y, w, h))
+        )
         return rows
 
     def inline(self, body, cursor=(0, 0), cell=(10, 19), screen=(0, 0)):
@@ -475,7 +492,9 @@ class Graphics:
         ident = self._next_id
         self._next_id += 1
         self.images[ident] = Image(ident, width, height, 100, data)
-        self.placements.append(Placement(ident, cursor[0], cursor[1], cols, rows))
+        self.placements.append(
+            Placement(ident, cursor[0], cursor[1], cols, rows, crop=(0, 0, width, height))
+        )
         return rows, True
 
     def sixel(self, data, cursor=(0, 0), cell=(10, 19), bg=None):
@@ -490,7 +509,9 @@ class Graphics:
         self.images[ident] = Image(ident, w, h, 101, buf, sixel=True)
         self._prune_sixel()  # P116: sem `d=`, um por frame de vídeo crescia sem fim
         cols, rows = max(1, math.ceil(w / cw)), max(1, math.ceil(h / ch))
-        self.placements.append(Placement(ident, cursor[0], cursor[1], cols, rows))
+        self.placements.append(
+            Placement(ident, cursor[0], cursor[1], cols, rows, crop=(0, 0, w, h))
+        )
         return rows, True
 
     def _prune_sixel(self):
@@ -588,6 +609,8 @@ class Graphics:
             if img is None:
                 return (["Gi=%d;ENOENT" % ident], 0, False)
             rows = self._place(img, kv, cursor, cell)
+            if rows is None:  # o recorte saiu da imagem: recusado, não clampado
+                return (["Gi=%d;EINVAL:crop outside the image" % ident], 0, False)
             return (
                 ([] if quiet else ["Gi=%d;OK" % ident]),
                 rows,
@@ -622,6 +645,8 @@ class Graphics:
         move = False
         if action == "T":
             rows = self._place(img, kv, cursor, cell)
+            if rows is None:  # a transmissão fica; só a colocação é recusada
+                return (["Gi=%d;EINVAL:crop outside the image" % ident], 0, False)
             move = kv.get("C") != "1"
         return ([] if quiet else [f"Gi={ident};OK"]), rows, move
 

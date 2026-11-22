@@ -810,11 +810,14 @@ class TermView(Gtk.DrawingArea):
             )
             for pl in t.graphics.placements:
                 img = t.graphics.images.get(pl.image_id)
+                rec = "" if pl.crop is None else " rec=%d,%d+%dx%d" % pl.crop
                 lines.append(
                     f"  id={pl.image_id} em ({pl.col},{pl.row}) "
                     f"{pl.cols}x{pl.rows} "
                     f"+{pl.dx},{pl.dy}px "
                     f"fmt={img.fmt if img else '-'}"
+                    + (f" p={pl.pid}" if pl.pid else "")
+                    + rec
                 )
         lines.append(f"=== cursor {t.cx},{t.cy} ===")
         return "\n".join(lines)
@@ -1307,7 +1310,13 @@ class TermView(Gtk.DrawingArea):
             cr.rectangle(x0, y0, w, h)
             cr.clip()
             cr.translate(x0, y0)
-            cr.scale(w / max(1, surf.get_width()), h / max(1, surf.get_height()))
+            # P118: o recorte é amostrado da fonte — o PNG pode ter outro
+            # tamanho que o `s=`/`v=` da transmissão, daí a razão por eixo
+            sx, sy, sw, sh = pl.crop or (0, 0, img.width, img.height)
+            fx = surf.get_width() / max(1, img.width)
+            fy = surf.get_height() / max(1, img.height)
+            cr.scale(w / max(1, sw * fx), h / max(1, sh * fy))
+            cr.translate(-sx * fx, -sy * fy)
             cr.set_source_surface(surf, 0, 0)
             cr.paint()
             cr.restore()

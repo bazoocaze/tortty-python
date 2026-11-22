@@ -878,6 +878,15 @@ overrwrites and without it the rectangle blends over (premultiplied src-over),
 1-based frame used as the canvas — the kitty rules, which the Rust keeps in
 render (here frames stay eager full bitmaps, so the compose step changed).
 
+### P118 — The placement shows a source rectangle (2026-11-22)
+
+`a=p`/`a=T` always showed the whole picture; a client asking for a piece got it
+all. Now `x=`/`y=`/`w=`/`h=` cut the rectangle of the source to show, and
+without `c=`/`r=` the cells follow the piece instead of the whole image. A
+rectangle leaving the image answers `EINVAL:crop outside the image` instead of
+being clamped (kitty). A `crop` field rides on the `Placement` and the view
+samples it with a cairo translate/scale.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
