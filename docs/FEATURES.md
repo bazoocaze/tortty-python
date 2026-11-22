@@ -152,15 +152,20 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   every chunk). `kitten icat` works, including `--place` and `--scale-up`, and
   so does `chafa -f kitty`; it detects through `a=q` + `DA` + `CSI 14 t` and
   transmits in stream or compressed. An image that hangs off an edge is clipped
-  as in kitty (icat scrolls it past row 0 on purpose). Erasing the cells takes
+  as in kitty (icat scrolls it past row 0 on purpose). A placement shows a
+  source rectangle (`x=`/`y=`/`w=`/`h=`, the cells follow it without
+  `c=`/`r=`, refused outside the image) and carries its own id (`p=`, reused to
+  move it, `d=p`/`d=P` drop placements without the image). Erasing the cells takes
   the picture (`ED`/`EL`/`ECH`), and the alternate screen has its own set, so
   `mc`/`vim` cover the image and give it back on the way out. Images scroll along
   with the text **including into the scrollback**: `Shift+PgUp`/wheel bring the image back on the right
   line (the placement lives in the grid and may have a negative line, as in kitty)
   and they are drawn on top of the cells.
 - **Image animation** (`a=f`/`a=a`, `P92`): `a=f` adds a frame to an existing
-  image (`z=` is its gap, and `x=`/`y=`/`s=`/`v=` makes it a rectangle composed
-  over the previous frame — `P102`), `a=a` starts it (`s=` 1 stop / 2 run / 3
+  image (`z=` is its gap, and `x=`/`y=`/`s=`/`v=` makes it a rectangle — over
+  the previous frame by default, over the `c=` frame or the `Y=` canvas with
+  blending, overwritten with `X=1` — `P102`/`P117`), `a=a` starts it (`s=` 1
+  stop / 2 run / 3
   loop, `v=` how many loops). `a=c` composes a rectangle straight into the image
   bitmap, the way an app that draws into a buffer expects. Frames are converted
   to ARGB32 once, the view runs one lazy timer only while something is
@@ -172,8 +177,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
 - **A picture by file or shared memory** (`t=f`/`t=t`/`t=s`, `P96`): the payload
   is a path, not pixels, so `icat --place` and anything that already has the
   bytes on disk skip the base64 round trip. `t=s` resolves to `/dev/shm/<name>`,
-  `t=t` is the terminal's to delete once read, `a=q` only answers OK after the
-  file was really read, and the ceiling is 32 MB. The pure layer never opens a
+  `t=t` deletes only a temp path carrying `tty-graphics-protocol` (`P115`),
+  `a=q` only answers OK after the file was really read, and the ceiling is 32 MB.
+  The pure layer never opens a
   file: `view.py` hands it a reader, the same shape as the `measure` hook.
 - **Sixel** (`DCS P1;P2;P3;q`, `tortty_python/graphics.py`): `decode_sixel`
   reads the stream into an ARGB32 bitmap — `#` colours (RGB in %, HLS), 6-row
@@ -181,7 +187,8 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   as `fmt 101`, which `view.py` hands to cairo **with no per-pixel copy** of the
   RGBA path; a pixel the stream never sets takes the tab's background, and so
   does the colour before the first `#` (`P101`), which is what a sixel app
-  expects to sit on.
+  expects to sit on. Only the 64 newest sixels stay, with their placements,
+  since a sixel has no `d=` (`P116`).
 - **iTerm2 inline images** (`OSC 1337;File=`, `tortty_python/graphics.py`):
   `inline=1` draws at the cursor, `width`/`height` in cells, `px` or `%` of the
   screen, `preserveAspectRatio` fills the missing side and the cursor moves down

@@ -815,9 +815,7 @@ class TermView(Gtk.DrawingArea):
                     f"  id={pl.image_id} em ({pl.col},{pl.row}) "
                     f"{pl.cols}x{pl.rows} "
                     f"+{pl.dx},{pl.dy}px "
-                    f"fmt={img.fmt if img else '-'}"
-                    + (f" p={pl.pid}" if pl.pid else "")
-                    + rec
+                    f"fmt={img.fmt if img else '-'}" + (f" p={pl.pid}" if pl.pid else "") + rec
                 )
         lines.append(f"=== cursor {t.cx},{t.cy} ===")
         return "\n".join(lines)

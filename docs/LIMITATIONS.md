@@ -111,16 +111,16 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
 ## Graphics (image protocol)
 
 - **An animated image is one whole bitmap per frame in memory**: `a=f` accepts
-  the whole bitmap and the rectangle (`x=`/`y=`/`s=`/`v=`, composed over the
-  previous frame) and `a=c` composes in place, but every frame still costs
+  the whole bitmap and the rectangle (`x=`/`y=`/`s=`/`v=`, over the previous
+  frame, the `c=` frame or the `Y=` canvas, blended unless `X=1`) and `a=c`
+  composes in place, but every frame still costs
   `w*h*4` bytes (512 frames at 320x160 are ~100 MB, and `ANIM_FRAMES_MAX` is the
   only guard), and a PNG frame (`f=100`) is refused — the pure layer cannot
-  decode PNG. `z=` orders images among themselves and against the text, but
-  there is no alpha blending: an image is painted as it is, over what is below.
-- **The path in a `t=f`/`t=t`/`t=s` is taken at its word**: the terminal opens
-  what the child named, which is a power the child already had (it can read that
-  file itself), with a 32 MB ceiling and nothing else — no format check before
-  reading, no allowlist of directories. `~` is expanded by the terminal;
+  decode PNG. `z=` orders images among themselves and against the text.
+- **The path in a `t=f`/`t=t`/`t=s` is read, not trusted for deletion**: the
+  terminal opens what the child named, which is a power the child already had
+  (it can read that file itself), with a 32 MB ceiling — but `t=t` removes only
+  a temp path carrying `tty-graphics-protocol`. `~` is expanded by the terminal;
   everything else is the raw path.
 - **No optimized `f=100` beyond PNG**: PNG is read directly by cairo; raw RGBA
   goes through a copy because of the stride.

@@ -12,12 +12,14 @@ testable without a display.
 Supported (enough for `kitten icat`):
 
     a=t transmit   a=T transmit+show   a=p show (already transmitted)
-    a=d delete (d=i,i=<id> or d=a)     a=q query
+    a=d delete (d=i/p/P/a)   a=q query   p=<placement id, reused to move>
     f=24 RGB  f=32 RGBA  f=100 PNG   (m=1 for a chunked image)
     i=<id>  c=<columns>  r=<rows>  C=1 (do not move the cursor)  q=<silence>
+    x=/y=/w=/h= source crop (refused outside the image, cells follow it)
 
-    a=f frame (`z=` gap, `x=`/`y=`/`s=`/`v=` rect)   a=c compose a rect
-    a=a animate (`s=` 1 stop / 2 run / 3 loop)        z=<n> (`<0`: behind text)
+    a=f frame (`z=` gap, `x=`/`y=`/`s=`/`v=` rect, `X=` replace, `Y=`/`c=` canvas)
+    a=c compose a rect (`X=` blends)   a=a animate (`s=` 1 stop / 2 run / 3 loop)
+    z=<n> (`<0`: behind text)
 
 Compression `o=z` is supported (zlib), transmission by file/shared memory
 (`t=f`/`t=t`/`t=s`) reads the path the child names, and an image carries a
