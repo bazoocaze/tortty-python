@@ -50,3 +50,31 @@ requirements): target OS, target features (splits, attention notice, CLI),
 throughput/latency, install form. The study, the blocks in the code and the cost
 of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
+
+P115 — The `t=t` delete follows the protocol rule. **Activity.** Only a path
+inside a known temporary directory carrying `tty-graphics-protocol` is deleted
+after reading — anything else is read but kept, since the path comes from the
+child. Rust parity (`platform::temp_delete_allowed`: canonical path contains
+the mark and starts with the temp dir, `/tmp` or `/dev/shm`).
+
+P116 — Cap of 64 sixel pictures. **Activity.** A sixel has no `d=` and no id,
+so a program drawing one per frame would grow the map forever. Rust parity
+(`SIXEL_KEEP`): the oldest go, with their placements. Pure layer, one prune in
+`sixel()`.
+
+P117 — `X=`, `Y=` and `c=` in frame composition. **Activity.** Rust parity for
+`a=f` rectangles: `X=1` overwrites, without it alpha-blends; `Y=` is the 32-bit
+RGBA that fills the canvas the data does not reach; `c=` picks the 1-based
+frame used as the canvas. Same `X=` blend in `a=c`. Eager full-bitmap frames
+stay; only the compose step changes.
+
+P118 — Source crop on placement (`x=`/`y=`/`w=`/`h=`). **Activity.** Rust parity:
+the rectangle of the picture to show; the cells follow it when `c=`/`r=` are
+absent; a rectangle leaving the image answers `EINVAL:crop outside the image`
+instead of being clamped. A `crop` field on `Placement`, sampled in `view.py`
+with cairo translate/scale.
+
+P119 — Placement id (`p=`) with `d=p`/`d=P`. **Activity.** Rust parity: the same
+`(image, p)` moves that placement instead of adding another one, `d=p` deletes
+one placement, `d=P` every placement of an image without deleting the image.
+An `id` field on `Placement`.

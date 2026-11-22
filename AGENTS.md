@@ -191,6 +191,8 @@ copied here. What the code needs to know:
   hand-format over the formatter: `./run-tests.sh` fails if the file is not
   formatted.
 - Commits: conventional commits, maximum of 3 lines.
+- Push only when the owner asks for it: committing and installing are not a
+  request to push.
 
 ## Tests
 

@@ -1958,11 +1958,27 @@ def media_transmission():
     assert (img.width, img.height, img.fmt) == (4, 2, 100), (img.width, img.height, img.fmt)
     assert bytes(t.child_out) == b"\x1b_Gi=7;OK\x1b\\"
     assert (t.cx, t.cy) == (0, 1)  # o cursor desceu uma linha, como no `t=d`
-    # `t=t` apaga o temporário; `t=s` lê /dev/shm e NÃO apaga
+    # `t=t` com a marca do protocolo apaga; sem ela lê mas mantém (P115)
     tmp = escritor("tmp.png")
     t = termo(abre)
     t.feed(apc("a=t,f=100,t=t,i=8", tmp))
-    assert 8 in t.graphics.images and not os.path.exists(tmp), "t=t deve apagar"
+    assert 8 in t.graphics.images and os.path.exists(tmp), "sem a marca: lido e mantido"
+    tmp = escritor("tmp-tty-graphics-protocol.png")
+    t = termo(abre)
+    t.feed(apc("a=t,f=100,t=t,i=10", tmp))
+    assert 10 in t.graphics.images and not os.path.exists(tmp), "t=t com a marca apaga"
+    # a marca fora do temporário não apaga: o caminho veio do filho
+    assert not media.delete_allowed("/home/user/tty-graphics-protocol/x.png")
+    fora = "tortty-check-tty-graphics-protocol-%d.png" % os.getpid()
+    with open(fora, "wb") as f:
+        f.write(data)
+    try:
+        assert media.load(fora, True) == data and os.path.exists(fora)
+    finally:
+        if os.path.exists(fora):
+            os.unlink(fora)
+    # diretório nunca é figura, e com `t=t` nem é apagado
+    assert media.load(d, True) is None and os.path.isdir(d)
     nome = "tortty-check-%d" % os.getpid()
     shm = "/dev/shm/" + nome
     with open(shm, "wb") as f:

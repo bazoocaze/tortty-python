@@ -853,6 +853,15 @@ them, and the drawing paid for it on every frame. `MARKS_MAX = 3` is the Rust
 `MAX_MARKS`; past it the mark is dropped, and the cell stays a string, so the
 frozen-row rule (`len(text) == len(ch)`) is untouched.
 
+### P115 — The `t=t` delete follows the protocol rule (2026-11-22)
+
+`media.load` removed any path the child named when `delete` came in, so a
+`G a=T,t=t` naming `~/.bashrc` deleted it after reading. Now only a path inside
+a known temporary directory carrying `tty-graphics-protocol` goes (Rust
+`temp_delete_allowed`: canonical path with the mark under the temp dir, `/tmp`
+or `/dev/shm`) — anything else is read but kept. A directory was never a
+picture and is refused before the delete.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
