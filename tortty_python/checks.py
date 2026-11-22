@@ -908,6 +908,30 @@ def placement_crop():
     assert all(p.image_id != 12 for p in g.placements)
 
 
+def placement_id():
+    """P119: `p=` identifica a colocação — repetir move, `d=p`/`d=P` tiram (kitty)."""
+    import base64 as b64
+
+    from .graphics import Graphics
+
+    g = Graphics()
+    raw = b64.b64encode(bytes([4, 4, 4, 255]) * (6 * 6)).decode()
+    assert g.handle(f"Ga=t,f=32,s=6,v=6,i=21;{raw}")[0] == ["Gi=21;OK"]
+    assert g.handle("Ga=p,i=21,p=3")[0] == ["Gi=21;OK"]
+    assert [(p.pid, p.col) for p in g.placements] == [(3, 0)]
+    g.handle("Ga=p,i=21,p=3", cursor=(2, 4))  # o mesmo (imagem, p) move
+    assert [(p.pid, p.col, p.row) for p in g.placements] == [(3, 2, 4)]
+    g.handle("Ga=p,i=21,p=4", cursor=(1, 1))
+    assert sorted((p.pid, p.col, p.row) for p in g.placements) == [(3, 2, 4), (4, 1, 1)]
+    assert g.handle("Ga=d,i=21,d=p,p=3")[0] == ["Gi=21;OK"]
+    assert [(p.pid, p.col) for p in g.placements] == [(4, 1)]
+    assert g.handle("Ga=d,i=21,d=p")[0] == ["Gi=21;OK"]  # sem `p=`, nada casa
+    assert len(g.placements) == 1
+    assert g.handle("Ga=d,i=21,d=P")[0] == ["Gi=21;OK"]
+    assert not g.placements and 21 in g.images  # a imagem fica
+    assert g.handle("Ga=d,i=21,d=i")[0] == ["Gi=21;OK"] and 21 not in g.images
+
+
 def erasing_takes_the_picture():
     """P86: the cells are the picture's place — erasing them takes it (parity B3)."""
     rgba = base64.b64encode(bytes([200, 30, 30, 255]) * 16).decode()
@@ -2758,6 +2782,7 @@ ALL = (
     image_z_and_compose,
     frame_over_blend,
     placement_crop,
+    placement_id,
     erasing_takes_the_picture,
     wrap_and_control,
     deccawm,

@@ -443,6 +443,10 @@ class Graphics:
         dx = int(kv.get("X") or 0)
         dy = int(kv.get("Y") or 0)
         z = int(kv.get("z") or 0)
+        if pid:  # o mesmo (imagem, p) move a colocação, não soma outra (P119)
+            self.placements = [
+                p for p in self.placements if not (p.image_id == img.id and p.pid == pid)
+            ]
         self.placements.append(
             Placement(img.id, col, row, cols, rows, dx, dy, z, pid, (x, y, w, h))
         )
@@ -599,6 +603,18 @@ class Graphics:
             if how == "i":
                 self.images.pop(ident, None)
                 self.placements = [p for p in self.placements if p.image_id != ident]
+            elif how in ("p", "P"):  # P119: por colocação, sem apagar a imagem
+                pid = kv.get("p")
+                try:
+                    pid = int(pid) if pid is not None else None
+                except ValueError:
+                    pid = None
+                if how == "p":  # uma só; sem `p=`, nada casa (kitty)
+                    self.placements = [
+                        p for p in self.placements if not (p.image_id == ident and p.pid == pid)
+                    ]
+                else:
+                    self.placements = [p for p in self.placements if p.image_id != ident]
             else:
                 self.placements.clear()
                 if how == "a":

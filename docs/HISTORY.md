@@ -887,6 +887,15 @@ rectangle leaving the image answers `EINVAL:crop outside the image` instead of
 being clamped (kitty). A `crop` field rides on the `Placement` and the view
 samples it with a cairo translate/scale.
 
+### P119 — A placement has its own id (2026-11-22)
+
+Showing the same image twice added a placement every time, and deleting by
+image took the picture with it. Now `p=` identifies the placement: the same
+`(image, p)` moves it instead of adding another one, `d=p` deletes one
+placement and `d=P` every placement of an image without deleting the image
+(kitty). A `d=p` without `p=` matches nothing; unknown `d=` kinds still clear
+everything, as the spec asks of a terminal that does not know the kind.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
