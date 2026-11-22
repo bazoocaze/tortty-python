@@ -196,6 +196,41 @@ def blit(dst, dw, dh, src, sw, sh, ox, oy):
         dst[d : d + n] = src[s : s + n]
 
 
+def blend(dst, dw, dh, src, sw, sh, ox, oy):
+    """Como `blit`, mas mistura por cima (src-over, P117, kitty).
+
+    Premultiplicado dos dois lados: `X=1` sobrescreve, sem ele o alpha manda.
+    """
+    for y in range(max(0, oy), min(dh, oy + sh)):
+        for x in range(max(0, ox), min(dw, ox + sw)):
+            si, di = ((y - oy) * sw + (x - ox)) * 4, (y * dw + x) * 4
+            sa = src[si + 3]
+            if sa == 255:
+                dst[di : di + 4] = src[si : si + 4]
+            elif sa:
+                inv = 255 - sa
+                dst[di] = src[si] + dst[di] * inv // 255
+                dst[di + 1] = src[si + 1] + dst[di + 1] * inv // 255
+                dst[di + 2] = src[si + 2] + dst[di + 2] * inv // 255
+                dst[di + 3] = sa + dst[di + 3] * inv // 255
+
+
+def canvas_buf(value, w, h):
+    """Um bitmap w x h da cor RGBA de 32 bits `value` (`Y=`, P117, Rust)."""
+    r, g, b, a = (value >> 24) & 255, (value >> 16) & 255, (value >> 8) & 255, value & 255
+    if a == 0:
+        return bytearray(w * h * 4)  # `0` é um pixel preto e transparente
+    return bytearray(bytes((b * a // 255, g * a // 255, r * a // 255, a)) * (w * h))
+
+
+def _over(dst, dw, dh, src, sw, sh, ox, oy, replace):
+    """`X=1` sobrescreve (`blit`); sem ele mistura (`blend`, P117)."""
+    if replace:
+        blit(dst, dw, dh, src, sw, sh, ox, oy)
+    else:
+        blend(dst, dw, dh, src, sw, sh, ox, oy)
+
+
 class Frame:
     """Um frame de animação: o bitmap inteiro, o `z=` e o ARGB32 já montado."""
 
@@ -619,7 +654,12 @@ class Graphics:
         return ([] if quiet else ["Gi=%d;OK" % ident]), 0, False
 
     def _rect_frame(self, img, kv, data, x, y, w, h, at, gap):
-        """O frame retangular: o anterior copiado, o retângulo por cima, ARGB32."""
+        """O frame retangular: a tela, o retângulo por cima, ARGB32.
+
+        Sem `c=`/`Y=` a tela é o frame anterior (empilha, P92); com `c=` é o
+        frame N (1-based) e com `Y=` a cor RGBA de 32 bits (P117, kitty). Sem
+        `X=1` o retângulo mistura por cima; com ele sobrescreve.
+        """
         w = w or img.width - x
         h = h or img.height - y
         if w <= 0 or h <= 0 or x < 0 or y < 0 or x + w > img.width or y + h > img.height:
@@ -627,10 +667,17 @@ class Graphics:
         fmt = int(kv.get("f", "32") or 32)
         if fmt not in (24, 32) or len(data) < w * h * (3, 4)[fmt == 32]:
             return None
-        # base: o frame que este substitui (r=) ou o último — frames se empilham
-        base = img.frames[at - 1] if 0 < at <= len(img.frames) else img.frames[-1]
-        buf = bytearray(img.argb(img.frames.index(base) + 1))
-        blit(buf, img.width, img.height, argb32(data, w, h, fmt), w, h, x, y)
+        n = int(kv.get("c", "0") or 0)
+        if n:
+            if not 1 <= n <= len(img.frames):
+                return None
+            buf = bytearray(img.argb(n))
+        elif kv.get("Y") is not None:
+            buf = canvas_buf(int(kv.get("Y") or 0), img.width, img.height)
+        else:  # base: o frame que este substitui (r=) ou o último
+            base = img.frames[at - 1] if 0 < at <= len(img.frames) else img.frames[-1]
+            buf = bytearray(img.argb(img.frames.index(base) + 1))
+        _over(buf, img.width, img.height, argb32(data, w, h, fmt), w, h, x, y, kv.get("X") == "1")
         return Frame(101, buf, gap)
 
     def _compose(self, kv, data, quiet):
@@ -649,7 +696,7 @@ class Graphics:
         if fmt not in (24, 32) or len(data) < w * h * (3, 4)[fmt == 32]:
             return ([] if quiet else ["G" + self._err(kv, "EINVAL:data")]), 0, False
         buf = bytearray(img.argb(1))  # frame 1 = o dado da imagem
-        blit(buf, img.width, img.height, argb32(data, w, h, fmt), w, h, x, y)
+        _over(buf, img.width, img.height, argb32(data, w, h, fmt), w, h, x, y, kv.get("X") == "1")
         img.frames[0] = Frame(101, buf)
         if img.anim.current == 1:  # parada no frame 1: o novo bitmap é o visível
             img.fmt, img.data = 101, buf

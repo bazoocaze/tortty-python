@@ -843,6 +843,41 @@ def image_z_and_compose():
     assert g.images[1].stamp != velho
 
 
+def frame_over_blend():
+    """P117: `X=` mistura ou sobrescreve, `Y=` é a tela, `c=` a base (kitty)."""
+    import base64 as b64
+
+    from .graphics import Graphics
+
+    g = Graphics()
+
+    def tx(cor):
+        return b64.b64encode(cor).decode()
+
+    azul = bytes([0, 0, 255, 255]) * 4  # 2x2 opaco
+    assert g.handle(f"Ga=t,f=32,s=2,v=2,i=5;{tx(azul)}")[0] == ["Gi=5;OK"]
+    meio = bytes([255, 0, 0, 128])  # 1x1 vermelho meio transparente
+    assert g.handle(f"Ga=c,f=32,s=1,v=1,x=0,y=0,i=5;{tx(meio)}")[0] == ["Gi=5;OK"]
+    px = g.images[5].argb(1)
+    assert tuple(px[0:4]) == (127, 0, 128, 255), tuple(px[0:4])  # src-over
+    assert tuple(px[4:8]) == (255, 0, 0, 255)  # fora do retângulo, intacto
+    assert g.handle(f"Ga=c,f=32,s=1,v=1,x=1,y=0,i=5,X=1;{tx(meio)}")[0] == ["Gi=5;OK"]
+    assert tuple(g.images[5].argb(1)[4:8]) == (0, 0, 128, 128)  # `X=1` vai cru
+    # `c=`: a tela é o frame 1 (vermelho), não o último (azul)
+    assert g.handle(f"Ga=t,f=32,s=2,v=2,i=6;{tx(bytes([255, 0, 0, 255]) * 4)}")[0]
+    assert g.handle(f"Ga=f,f=32,s=2,v=2,i=6;{tx(azul)}")[0] == ["Gi=6;OK"]
+    verde = bytes([0, 255, 0, 255])
+    assert g.handle(f"Ga=f,f=32,s=1,v=1,x=0,y=0,i=6,c=1;{tx(verde)}")[0] == ["Gi=6;OK"]
+    novo = g.images[6].argb(3)
+    assert tuple(novo[0:4]) == (0, 255, 0, 255)  # o retângulo verde
+    assert tuple(novo[4:8]) == (0, 0, 255, 255)  # o resto é o frame 1
+    assert "EINVAL" in g.handle(f"Ga=f,f=32,s=1,v=1,x=0,y=0,i=6,c=99;{tx(verde)}")[0][0]
+    # `Y=`: sem `c=`, a tela é a cor RGBA (0x00FF00FF = verde opaco)
+    nada = bytes([0, 0, 0, 0])  # transparente: a mistura mantém a tela
+    assert g.handle(f"Ga=f,f=32,s=1,v=1,x=0,y=0,i=6,Y=16711935;{tx(nada)}")[0]
+    assert tuple(g.images[6].argb(4)[4:8]) == (0, 255, 0, 255)
+
+
 def erasing_takes_the_picture():
     """P86: the cells are the picture's place — erasing them takes it (parity B3)."""
     rgba = base64.b64encode(bytes([200, 30, 30, 255]) * 16).decode()
@@ -2691,6 +2726,7 @@ ALL = (
     dcs_is_consumed,
     image_animation,
     image_z_and_compose,
+    frame_over_blend,
     erasing_takes_the_picture,
     wrap_and_control,
     deccawm,

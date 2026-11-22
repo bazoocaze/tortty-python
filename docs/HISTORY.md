@@ -869,6 +869,15 @@ forever. `SIXEL_KEEP = 64` is the Rust number: past it the oldest go, with
 their placements — the ones on screen are the recent ones. An `Image` carries a
 `sixel` flag so the ceiling never touches kitty/iTerm2 pictures.
 
+### P117 — `X=`, `Y=` and `c=` compose frames (2026-11-22)
+
+A rectangular `a=f` copied the previous frame and overwrote, and `a=c` always
+overwrote: a frame with transparency stamped an opaque rectangle. Now `X=1`
+overrwrites and without it the rectangle blends over (premultiplied src-over),
+`Y=` is the 32-bit RGBA canvas the data does not reach, and `c=` picks the
+1-based frame used as the canvas — the kitty rules, which the Rust keeps in
+render (here frames stay eager full bitmaps, so the compose step changed).
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
