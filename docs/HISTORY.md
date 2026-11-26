@@ -915,6 +915,12 @@ Rust parity: the animation frames go, the first bitmap stays with its
 placements and the animation resets. Here `d=` only knew `i/a/p/P` — one
 truncate in the `d` arm of `handle`, pure check.
 
+### P123 — `--prof` turns the meter on (2026-11-26)
+
+Rust parity: the meter existed (`PYTERM_PROF` and the socket `prof` verb)
+but had no flag. `parse_args` takes `--prof` and `main` sets the env before
+the late `view` import (`_PROF` reads at import). Check in `argv_parsing`.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

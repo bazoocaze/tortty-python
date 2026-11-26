@@ -1,5 +1,6 @@
 """Command line: `tortty-python [--cmd CMD] [--quit-after SEG] ...`."""
 
+import os
 import sys
 from typing import NamedTuple
 
@@ -27,6 +28,7 @@ usage: tortty-python [options]
   --debug-socket FILE Unix socket of introspection (one JSON per line; `auto` =
                      $XDG_RUNTIME_DIR/tortty-python-<pid>.sock). Off by
                      default
+  --prof             measures like PYTERM_PROF=1 (Rust `--prof`)
   --selftest         runs the checks without opening a window
   --install-shortcut creates the shortcut in the system menu (.desktop + icon)
   --remove-shortcut  removes the shortcut
@@ -48,6 +50,7 @@ class Args(NamedTuple):
     rows: object = None
     over: dict = {}
     dpi: object = None
+    prof: bool = False
 
 
 # Opções que só sobrescrevem a configuração (P98): valor livre, validado lá
@@ -67,6 +70,7 @@ def parse_args(argv):
     cmd, quit_after, dump_to, conf, dlog, dsock = None, 0, None, None, None, None
     cols = rows = None
     dpi = None
+    prof = False
     over = {}
 
     def erro(a):
@@ -106,11 +110,13 @@ def parse_args(argv):
             dlog = args.pop(0)
         elif a == "--debug-socket" and args:
             dsock = args.pop(0)
+        elif a == "--prof":
+            prof = True
         elif a in OVER_OPTS and args:
             over[OVER_OPTS[a]] = args.pop(0)
         else:
             return erro(a)
-    return Args(cmd, quit_after, dump_to, conf, dlog, dsock, None, cols, rows, over, dpi)
+    return Args(cmd, quit_after, dump_to, conf, dlog, dsock, None, cols, rows, over, dpi, prof)
 
 
 def run():
@@ -162,6 +168,8 @@ def main(argv=None):
         print(f"tortty-python: invalid option: {erro_over}\n\n{USAGE}", file=sys.stderr)
         return 2
     # import tardio: --selftest e --help rodam sem tocar em Gtk/PyGObject
+    if args.prof:
+        os.environ["PYTERM_PROF"] = "1"  # o `_PROF` do view lê no import
     try:
         from . import view
         from .gui import Gdk, GdkX11, GLib, Gtk

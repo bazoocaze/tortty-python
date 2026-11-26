@@ -245,6 +245,9 @@ def argv_parsing():
     for ruim in ("abc", "0", "-5", "2000"):
         assert cli.parse_args(["x", "--dpi", ruim]).erro == "--dpi"
     assert cli.parse_args(["x", "--dpi"]).erro == "--dpi"
+    # P123: `--prof` liga o medidor (equivale a `PYTERM_PROF=1`)
+    assert cli.parse_args(["x"]).prof is False
+    assert cli.parse_args(["x", "--prof"]).prof is True
     assert cli.parse_args(["tortty_python", "--cmd"])[6] == "--cmd"
     assert cli.parse_args(["tortty_python", "--nada"])[6] == "--nada"
     out, err = io.StringIO(), io.StringIO()
