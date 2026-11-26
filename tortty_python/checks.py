@@ -1648,6 +1648,23 @@ def origin_mode():
     assert not t.origin
 
 
+def reverse_video():
+    """P120: `?5` inverte a pintura (a flag; o pixel prova no Xvfb)."""
+    t = Term()
+    assert not t.reverse and t.mode_state(5, True) == 2
+    t.feed("\x1b[?5h")
+    assert t.reverse and t.mode_state(5, True) == 1
+    t.feed("\x1b[?5$p")
+    assert t.child_out.endswith(b"\x1b[?5;1$y")
+    t.child_out.clear()
+    t.feed("\x1b[?5l")
+    assert not t.reverse and t.mode_state(5, True) == 2
+    t.feed("\x1b[?5h\x1b[!p")  # o DECSTR segue o Rust: não toca aqui
+    assert t.reverse
+    t.feed("\x1bc")  # o RIS reconstrói tudo: volta ao normal
+    assert not t.reverse
+
+
 # -- mouse: as formas de coordenada (P46/P69) -------------------------
 
 
@@ -2789,6 +2806,7 @@ ALL = (
     sgr_faint_and_hidden,
     sgr_blink,
     origin_mode,
+    reverse_video,
     osc52_clipboard,
     reflow,
     dch_beyond_row_width,

@@ -33,6 +33,7 @@ def _geom():
 
 
 TAB_TITLE_CHARS = 20  # aba: largura em chars, não em px (o título trunca)
+APP_TITLE = "tortty-python"  # sufixo do título da janela: "<aba> - tortty-python"
 BELL_FLASH_MS = 800  # `bell visual`: quanto tempo a aba fica marcada (P34)
 NOTIF_TOAST_S = 8  # `OSC 9`/`777` na aba da frente: quanto tempo fica na tela
 NOTIFY_BUS = "org.freedesktop.Notifications"  # daemon de notificação (P74)
@@ -457,7 +458,7 @@ class Workspace:
             # diretório com que a sessão nasceu
             cwd = view.term.cwd or view.start_cwd
             # the directory name can carry anything too: same filter as the title
-            text = sanitize_title(os.path.basename(cwd or "")) or "TorTTY (Python)"
+            text = sanitize_title(os.path.basename(cwd or "")) or DEFAULT_TITLE
         # os prefixos (status P103, progresso P65) só no rótulo da aba e no
         # tooltip: título da janela, cartão e dump ficam limpos
         if not progress:
@@ -562,7 +563,7 @@ class TorttyWindow(Gtk.Window):
         rows=None,
         over=None,
     ):
-        super().__init__(title="TorTTY (Python)")
+        super().__init__(title=DEFAULT_TITLE)
         # O comando dado na linha de comando é replicado em cada aba nova
         # (decisão do P11): `run.sh --cmd ...` e os testes continuam
         # previsíveis. Sem `--cmd`, cada aba nasce com o `shell` da configuração.
@@ -1452,11 +1453,15 @@ class TorttyWindow(Gtk.Window):
 
     # -- título da janela ----------------------------------------------
     def sync_title(self, v=None):
-        """Título da janela; `v` existe porque no switch-page a aba é a do sinal."""
+        """Window title: "<tab> - tortty-python"; the app name alone is not repeated."""
         ws = self.current
         if v is None and ws is not None:
             v = ws.view
-        self.set_title(ws.label_text(v) if (ws and v) else DEFAULT_TITLE)
+        if ws is None or v is None:
+            self.set_title(DEFAULT_TITLE)
+            return
+        label = ws.label_text(v) or APP_TITLE
+        self.set_title(label if label == APP_TITLE else f"{label} - {APP_TITLE}")
 
     # -- dump / ciclo de vida ------------------------------------------
     def dump(self):

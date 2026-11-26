@@ -888,13 +888,19 @@ being clamped (kitty). A `crop` field rides on the `Placement` and the view
 samples it with a cairo translate/scale.
 
 ### P119 — A placement has its own id (2026-11-22)
-
 Showing the same image twice added a placement every time, and deleting by
 image took the picture with it. Now `p=` identifies the placement: the same
 `(image, p)` moves it instead of adding another one, `d=p` deletes one
 placement and `d=P` every placement of an image without deleting the image
 (kitty). A `d=p` without `p=` matches nothing; unknown `d=` kinds still clear
 everything, as the spec asks of a terminal that does not know the kind.
+
+### P120 — Reverse video is a screen mode (2026-11-26)
+
+`CSI ? 5 h` was accepted and ignored. Now it paints every cell with fg/bg
+swapped — the data stays, like xterm (inverse plus `?5` shows normal again).
+Images keep their pixels; RIS clears the mode. The Rust has no `?5` either,
+so this one is new ground, not parity.
 
 ## Bugs found and fixed (useful history)
 

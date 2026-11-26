@@ -32,8 +32,10 @@ when truly relevant. No table, italics, date or measurement number.
   command line, and `tortty-python` too). Use `./tools/debug.sh --kill`, which checks
   the PID file
   against `/proc/<pid>/cmdline`.
-- **`wmctrl -r 'TorTTY (Python)'` fails** when the app changes the title via OSC (mc
-  does). Find the window by `_NET_WM_PID` against the runner's PID.
+- **`wmctrl -r 'TorTTY (Python)'` fails** once a session is up: the title becomes
+  `<tab label> - tortty-python` (the OSC 0/2 title or the cwd, and mc changes it),
+  or `tortty-python` alone when the label is already that. Find the window by
+  `_NET_WM_PID` against the runner's PID.
 - **Injected `<Caps_Lock>` turns the lock on for real:** the next test comes
   out in uppercase. Turn it off with another one and check with `xset q`.
 

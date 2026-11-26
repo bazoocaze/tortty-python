@@ -1674,8 +1674,8 @@ class TermView(Gtk.DrawingArea):
         # da tela: sem pôr a do widget, o texto sai com avanço menor que a
         # célula e a grade inteira desalinha.
         layout = self.new_layout(cr)
-        # fundo
-        cur = t.theme.rgb_f(DEF_BG)  # a última cor posta no contexto
+        # fundo (P120: com `?5` o fundo padrão é o frente — a tela toda inverte)
+        cur = t.theme.rgb_f(DEF_FG if t.reverse else DEF_BG)
         cr.set_source_rgb(*cur)
         cr.paint()
         cur_bg = cur_fg = cur  # última cor posta em cada passada
@@ -1706,7 +1706,7 @@ class TermView(Gtk.DrawingArea):
         row_hi = min(last_y, int(clip_y1 // ch))
         col_lo = max(0, int(clip_x0 // cw))
         col_hi = min(t.cols, int(clip_x1 // cw) + 1)
-        bg_def = t.theme.rgb_f(DEF_BG)  # uma vez por draw, não a cada run (P37)
+        bg_def = t.theme.rgb_f(DEF_FG if t.reverse else DEF_BG)  # P120: uma vez por draw
         rgb, sel_on = t.theme.rgb_f, bool(sel)
         in_sel = _in_block if blk is not None else _in_sel
         quadro = []
@@ -1748,6 +1748,8 @@ class TermView(Gtk.DrawingArea):
                         fgc = rgb(fg + 8)  # P64: como o `boldColors` do xterm
                     if (fl & INV) or s0:
                         fgc, bgc = bgc, fgc  # inverso / seleção = reverso
+                    if t.reverse:
+                        fgc, bgc = bgc, fgc  # P120: `?5` inverte a pintura
                     if fl & DIM:
                         if dimmed is None:
                             dimmed = {}

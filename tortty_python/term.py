@@ -576,6 +576,7 @@ class Term:
         self.wrap_pending = False
         self.autowrap = True  # DECAWM (?7): desligado para na última coluna
         self.origin = False  # DECOM (?6): cursor relativo à região e preso a ela
+        self.reverse = False  # DECSCNM (?5, P120): a tela toda com frente/fundo
         self.cursor_visible = True
         self.app_cursor = False  # DECCKM (?1): setas em modo aplicação
         # DECSCUSR (CSI 6 q): (shape, blink) asked by the app; None = config
@@ -1337,6 +1338,10 @@ class Term:
                 # desligar manda o cursor para casa (o topo da região)
                 self.origin = on
                 self.cursor_to(0, 0)
+            elif private and p == 5:
+                # DECSCNM (P120): inverte a pintura, não os dados (o RIS limpa;
+                # o DECSTR segue a lista do Rust e não toca aqui)
+                self.reverse = on
             elif private and p == 7:
                 # DECAWM (P64): desligado o cursor para na última coluna — o
                 # caractere seguinte sobrescreve, sem quebra mole
@@ -1419,6 +1424,8 @@ class Term:
         if private:
             if p == 1:
                 return 1 if self.app_cursor else 2
+            if p == 5:
+                return 1 if self.reverse else 2
             if p == 6:
                 return 1 if self.origin else 2
             if p == 7:

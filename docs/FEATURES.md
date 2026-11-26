@@ -210,7 +210,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   label; a new tab inherits the current one's cwd through `/proc/<pid>/cwd` (and
   `OSC 7` when `/proc` has no answer), and each tab has its own `Term`,
   scrollback, selection and pty (`P8` became per tab: the last one closes the
-  window).
+  window). The **window title** is that label as `<label> - tortty-python`, or
+  `tortty-python` alone when the label already is the name (before the first
+  session, `TorTTY (Python)`).
 - **Workspaces** (cmux-like): each with its own set of tabs, in a sidebar
   on the left that only appears with 2+ workspaces. `Ctrl+Shift+N`/`Super+N`
   creates, `Ctrl+Shift+1`…`9`/`Super+1`…`9` selects, `Ctrl+Shift+Q`/`Super+Q`
