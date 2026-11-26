@@ -1863,9 +1863,15 @@ class Term:
         m = _SIXEL_HEAD.match(body)
         if m is None:
             return
+        # `Ps1;Ps2;...q`: `Ps2=1` deixa quieto o que o stream não pintou (P121)
+        ps = m.group()[:-1].split(";")
+        ps2 = int(ps[1]) if len(ps) > 1 and ps[1] else 0
         cw, ch = self.cell_size
         used, move = self.graphics.sixel(
-            body[m.end() :], (self.cx, self.cy), (cw, ch), self.theme.bg
+            body[m.end() :],
+            (self.cx, self.cy),
+            (cw, ch),
+            None if ps2 == 1 else self.theme.bg,
         )
         if move and used:
             for _ in range(used):

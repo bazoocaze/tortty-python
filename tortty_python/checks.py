@@ -678,6 +678,20 @@ def sixel_decoded():
         pl = t.graphics.placements[0]
         assert (pl.cols, pl.rows, pl.col, pl.row) == (1, 1, 0, 0)
         assert t.graphics.images[pl.image_id].fmt == 101  # ARGB32 pronto
+    # P121: `Ps2=1` deixa quieto o que o stream não pintou — transparente; o
+    # `0/2`/ausente preenche com o fundo do tema, como antes
+    t2 = Term(cols=20, rows=6)
+    t2.cell_size = (7, 16)
+    t2.feed("\x1bP0;1;0q" + corpo + "\x1b\\")
+    img2 = t2.graphics.images[t2.graphics.placements[0].image_id]
+    assert tuple(img2.data[(7 * 3 + 2) * 4 :][:4]) == (0, 0, 0, 0)
+    for head in ("0;0;0", "0;2;0", ""):
+        t3 = Term(cols=20, rows=6)
+        t3.cell_size = (7, 16)
+        t3.feed("\x1bP" + head + "q" + corpo + "\x1b\\")
+        img3 = t3.graphics.images[t3.graphics.placements[0].image_id]
+        bg = t3.theme.bg  # (r, g, b): no bitmap ARGB32 é BGRA opaco
+        assert tuple(img3.data[(7 * 3 + 2) * 4 :][:4]) == (bg[2], bg[1], bg[0], 255)
         assert (t.cx, t.cy) == (0, 1)  # o cursor desceu a imagem
         # o Term passa o fundo da aba: o buraco entre as bandas não é transparente
         img = t.graphics.images[pl.image_id]

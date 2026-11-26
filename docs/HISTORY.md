@@ -902,6 +902,13 @@ swapped — the data stays, like xterm (inverse plus `?5` shows normal again).
 Images keep their pixels; RIS clears the mode. The Rust has no `?5` either,
 so this one is new ground, not parity.
 
+### P121 — Sixel `Ps2=1` leaves unset pixels alone (2026-11-26)
+
+`decode_sixel` without `bg` already stayed transparent, but the DCS head was
+sniffed and `Ps2` dropped — `Ps2=1` filled with the theme like `0/2`. Now the
+second head field is read in `_dcs_done` and no `bg` is passed when it is 1,
+so the text below shows through, as chafa expects of a transparent sixel.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

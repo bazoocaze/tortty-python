@@ -51,14 +51,3 @@ throughput/latency, install form. The study, the blocks in the code and the cost
 of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
-P120 — Reverse video (`?5`, DECSCNM). **Activity.** The mode is state only
-today: `CSI ? 5 h` is accepted and ignored. Paint every cell with fg/bg
-swapped (the data stays, like xterm); RIS clears it, DECSTR keeps the Rust
-list and does not touch it. Pure check on the plumbing, pixel proof on Xvfb.
-
-P121 — Sixel `Ps2=1` leaves unset pixels alone. **Activity.** `decode_sixel`
-already stays transparent without `bg`; the DCS head is sniffed but `Ps2` is
-dropped, so `Ps2=1` fills with the theme like `0/2`. Read the second head
-field in `_dcs_done` and pass no `bg` when it is 1 — the text below shows
-through, as chafa expects of a transparent sixel. Pure unit check.
-
