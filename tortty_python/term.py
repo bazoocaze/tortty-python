@@ -1921,9 +1921,7 @@ class Term:
                 ps = 2  # o padrão embarcado: bloco parado
             else:
                 forma, blink = self.app_cursor_style
-                ps = {"block": 0, "underline": 1, "beam": 2}[forma] * 2 + (
-                    1 if blink else 2
-                )
+                ps = {"block": 0, "underline": 1, "beam": 2}[forma] * 2 + (1 if blink else 2)
             body = f"{ps} q"
         else:
             body = None
@@ -1942,7 +1940,9 @@ class Term:
         if self.flags & ITALIC:
             p.append("3")
         if self.flags & UL:
-            p.append({0: "4", 1: "4:2", 2: "4:3", 3: "4:4", 4: "4:5"}.get(ul_style(self.flags), "4"))
+            p.append(
+                {0: "4", 1: "4:2", 2: "4:3", 3: "4:4", 4: "4:5"}.get(ul_style(self.flags), "4")
+            )
         if self.flags & BLINK:
             p.append("5")
         if self.flags & INV:
