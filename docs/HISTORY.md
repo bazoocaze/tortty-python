@@ -928,6 +928,14 @@ Now `Co=256`, `RGB=8` and `TN=tortty-python` answer in hex (the shipped `TERM`
 is the same as the Rust's); the rest — key names included — gets the negative.
 Pure check.
 
+### P125 — DECRQSS answers what the terminal keeps (2026-11-26)
+
+Rust parity: `DCS $ q m/r/SP-q ST` asked and this dropped everything but
+sixel. Now the pen (`m`, classic numbers with `38/48;2`, ending in `m`), the
+region (`r`) and the cursor style (`SP q`, shipped steady block = 2) answer;
+everything else — conformance included — gets the standard negative.
+Pure check.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

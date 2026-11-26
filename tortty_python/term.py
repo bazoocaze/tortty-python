@@ -1866,6 +1866,9 @@ class Term:
         if body.startswith("+q"):  # XTGETTCAP (P124): só o que é verdade aqui
             self._dcs_gettcap(body[2:])
             return
+        if body.startswith("$q"):  # DECRQSS (P125): o que o terminal guarda
+            self._dcs_decrqss(body[2:])
+            return
         m = _SIXEL_HEAD.match(body)
         if m is None:
             return
@@ -1906,6 +1909,62 @@ class Term:
             self.child_out += ("\x1bP1+r" + ";".join(entries) + "\x1b\\").encode()
         else:
             self.child_out += b"\x1bP0+r\x1b\\"
+
+    def _dcs_decrqss(self, pt):
+        """DECRQSS (P125): o que o terminal guarda; o resto é negativo."""
+        if pt == "m":
+            body = self._sgr_report()
+        elif pt == "r":
+            body = f"{self.top + 1};{self.bottom + 1}r"
+        elif pt == " q":  # DECSCUSR: `ps = forma*2 + pisca` (como no Rust)
+            if self.app_cursor_style is None:
+                ps = 2  # o padrão embarcado: bloco parado
+            else:
+                forma, blink = self.app_cursor_style
+                ps = {"block": 0, "underline": 1, "beam": 2}[forma] * 2 + (
+                    1 if blink else 2
+                )
+            body = f"{ps} q"
+        else:
+            body = None
+        if body is None:  # o honesto para o que não há (`"p` = conformância)
+            self.child_out += b"\x1bP0$r\x1b\\"
+        else:
+            self.child_out += f"\x1bP1$r{body}".encode() + b"\x1b\\"
+
+    def _sgr_report(self):
+        """A caneta como SGR: números clássicos, `38/48;2`, termina em `m`."""
+        p = ["0"]
+        if self.flags & BOLD:
+            p.append("1")
+        if self.flags & DIM:
+            p.append("2")
+        if self.flags & ITALIC:
+            p.append("3")
+        if self.flags & UL:
+            p.append({0: "4", 1: "4:2", 2: "4:3", 3: "4:4", 4: "4:5"}.get(ul_style(self.flags), "4"))
+        if self.flags & BLINK:
+            p.append("5")
+        if self.flags & INV:
+            p.append("7")
+        if self.flags & HIDDEN:
+            p.append("8")
+        if self.flags & STRIKE:
+            p.append("9")
+        if self.flags & OVERLINE:
+            p.append("53")
+        for ext, base, c in ((38, 30, self.fg), (48, 40, self.bg)):
+            if c in (DEF_FG, DEF_BG):
+                continue  # default é ausência de ajuste, não cor
+            if c & TC:
+                p.append(f"{ext};2;{(c >> 16) & 0xFF};{(c >> 8) & 0xFF};{c & 0xFF}")
+            elif c < 8:
+                p.append(str(base + c))
+            elif c < 16:
+                p.append(str(base + 52 + c))
+            else:
+                p.append(f"{ext};5;{c}")
+        return ";".join(p) + "m"
 
     def _apc_done(self):
         body, self.apc = "".join(self.apc), []

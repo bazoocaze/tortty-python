@@ -742,6 +742,34 @@ def xtgettcap():
     assert t.row_text(0).startswith("oi")
 
 
+def decrqss():
+    """P125: DECRQSS responde a caneta, a região e o cursor; o resto é negativo."""
+    t = Term(cols=20, rows=6)
+    t.feed("\x1bP$qm\x1b\\")  # caneta zerada: só o `0`
+    assert t.child_out == b"\x1bP1$r0m\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1b[1;38:2:10:20:30;4:3m")  # negrito, RGB e sublinhado curvo
+    t.feed("\x1bP$qm\x1b\\")
+    assert t.child_out == b"\x1bP1$r0;1;4:3;38;2;10;20;30m\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1bP$qr\x1b\\")  # região padrão: 1..6
+    assert t.child_out == b"\x1bP1$r1;6r\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1b[2;4r")
+    t.feed("\x1bP$qr\x1b\\")
+    assert t.child_out == b"\x1bP1$r2;4r\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1bP$q q\x1b\\")  # cursor: o padrão embarcado é bloco parado
+    assert t.child_out == b"\x1bP1$r2 q\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1b[3 q")  # sublinhado piscando: `1*2 + 1`
+    t.feed("\x1bP$q q\x1b\\")
+    assert t.child_out == b"\x1bP1$r3 q\x1b\\"
+    t.child_out.clear()
+    t.feed('\x1bP$q"p\x1b\\')  # conformância: ninguém declara, negativo
+    assert t.child_out == b"\x1bP0$r\x1b\\"
+
+
 def huge_osc_is_linear():
     """P89: a 1 MB OSC/APC must not cost quadratic time (`str +=` did)."""
 
@@ -2853,6 +2881,7 @@ ALL = (
     oversized_body_is_dropped,
     sixel_decoded,
     xtgettcap,
+    decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,
     image_animation,
