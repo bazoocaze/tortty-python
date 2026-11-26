@@ -51,3 +51,23 @@ throughput/latency, install form. The study, the blocks in the code and the cost
 of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
+P122 — `d=f`/`F` drops the frames, keeps the picture and its placements.
+**Activity.** Rust parity (`graphics.rs`): the animation frames go, the first
+bitmap stays with its placements and the animation resets. Here `d=` only
+knows `i/a/p/P`. One truncate in the `d` arm of `handle`, pure check.
+
+P123 — `--prof` turns the meter on. **Activity.** Rust parity (`cli.rs`): the
+meter exists (`PYTERM_PROF` and the socket `prof` verb) but has no flag.
+Accept `--prof` in `argv` and set the env before importing the view (`_PROF`
+is read at import). Check in `argv_parsing`.
+
+P124 — XTGETTCAP (`DCS + q ... ST`). **Activity.** Rust parity (`B73`): answer
+what is true here (`Co=256`, `RGB=8`, `TN=tortty-python`; the shipped `TERM`
+is the same as the Rust's), the rest negative. Hex in/out with `binascii`.
+Pure check.
+
+P125 — DECRQSS (`DCS $ q m/r/SP-q ST`). **Activity.** Rust parity (`B73`):
+answer the pen (`m`), the scroll region (`r`) and the cursor style (`SP q`);
+everything else gets the standard negative. Needs an `sgr_report` built from
+the live flags/fg/bg/underline. Pure check.
+

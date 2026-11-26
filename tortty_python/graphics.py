@@ -617,6 +617,10 @@ class Graphics:
                     ]
                 else:
                     self.placements = [p for p in self.placements if p.image_id != ident]
+            elif how in ("f", "F"):  # P122: os frames vão, a imagem fica
+                img = self.images.get(ident)
+                if img is not None:
+                    img.frames, img.anim = img.frames[:1], Anim()
             else:
                 self.placements.clear()
                 if how == "a":

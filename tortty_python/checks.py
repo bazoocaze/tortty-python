@@ -946,6 +946,26 @@ def placement_id():
     assert g.handle("Ga=d,i=21,d=i")[0] == ["Gi=21;OK"] and 21 not in g.images
 
 
+def placement_drop_frames():
+    """P122: `d=f`/`F` tira os frames — a imagem e as colocações ficam (kitty)."""
+    import base64 as b64
+
+    from .graphics import Graphics
+
+    px = b64.b64encode(bytes([1, 2, 3, 255])).decode()  # 1x1, 4 bytes exatos
+    g = Graphics()
+    g.handle(f"Ga=T,f=32,s=1,v=1,i=31;{px}")  # transmite e coloca (1 só)
+    g.handle(f"Ga=f,f=32,s=1,v=1,x=0,y=0,i=31;{px}")
+    assert len(g.images[31].frames) == 2
+    assert g.handle("Ga=d,i=31,d=f")[0] == ["Gi=31;OK"]
+    assert len(g.images[31].frames) == 1  # o primeiro fica
+    assert len(g.placements) == 1  # a colocação sobrevive: nada sai da tela
+    g.handle(f"Ga=f,f=32,s=1,v=1,x=0,y=0,i=31;{px}")
+    assert g.handle("Ga=d,i=31,d=F")[0] == ["Gi=31;OK"]
+    assert len(g.images[31].frames) == 1
+    assert g.handle("Ga=d,i=31,d=z")[0] == ["Gi=31;OK"]  # outro: limpa tudo
+
+
 def erasing_takes_the_picture():
     """P86: the cells are the picture's place — erasing them takes it (parity B3)."""
     rgba = base64.b64encode(bytes([200, 30, 30, 255]) * 16).decode()
@@ -2814,6 +2834,7 @@ ALL = (
     frame_over_blend,
     placement_crop,
     placement_id,
+    placement_drop_frames,
     erasing_takes_the_picture,
     wrap_and_control,
     deccawm,

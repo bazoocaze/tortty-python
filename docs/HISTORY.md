@@ -909,6 +909,12 @@ sniffed and `Ps2` dropped — `Ps2=1` filled with the theme like `0/2`. Now the
 second head field is read in `_dcs_done` and no `bg` is passed when it is 1,
 so the text below shows through, as chafa expects of a transparent sixel.
 
+### P122 — `d=f` drops the frames, keeps the picture (2026-11-26)
+
+Rust parity: the animation frames go, the first bitmap stays with its
+placements and the animation resets. Here `d=` only knew `i/a/p/P` — one
+truncate in the `d` arm of `handle`, pure check.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
