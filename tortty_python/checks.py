@@ -695,6 +695,8 @@ def sixel_decoded():
         img3 = t3.graphics.images[t3.graphics.placements[0].image_id]
         bg = t3.theme.bg  # (r, g, b): no bitmap ARGB32 é BGRA opaco
         assert tuple(img3.data[(7 * 3 + 2) * 4 :][:4]) == (bg[2], bg[1], bg[0], 255)
+
+
         assert (t.cx, t.cy) == (0, 1)  # o cursor desceu a imagem
         # o Term passa o fundo da aba: o buraco entre as bandas não é transparente
         img = t.graphics.images[pl.image_id]
@@ -718,6 +720,26 @@ def sixel_decoded():
     vivas_ids = {img.id for img in vivas}
     assert {p.image_id for p in t.graphics.placements} <= vivas_ids
     assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
+
+def xtgettcap():
+    """P124: XTGETTCAP responde o que é verdade aqui; o resto é negativo."""
+    import binascii
+
+    t = Term()
+    t.feed("\x1bP+q436f;544e;524742\x1b\\")  # Co;TN;RGB
+    assert t.child_out == (
+        b"\x1bP1+r436f=323536;544e="
+        + binascii.hexlify(b"tortty-python")
+        + b";524742=38\x1b\\"
+    )
+    t.child_out.clear()
+    t.feed("\x1bP+q6b657973\x1b\\")  # `keys`: fora, como no Rust
+    assert t.child_out == b"\x1bP0+r\x1b\\"
+    t.child_out.clear()
+    t.feed("\x1bP+qzz\x07")  # hex inválido (e fecha com BEL): negativo
+    assert t.child_out == b"\x1bP0+r\x1b\\"
+    t.feed("oi\r\n")  # o parser segue saudável depois do DCS
+    assert t.row_text(0).startswith("oi")
 
 
 def huge_osc_is_linear():
@@ -2830,6 +2852,7 @@ ALL = (
     iterm2_measures_unknown_size,
     oversized_body_is_dropped,
     sixel_decoded,
+    xtgettcap,
     huge_osc_is_linear,
     dcs_is_consumed,
     image_animation,

@@ -5,6 +5,7 @@ window (and without a display). `window.TorttyWindow` does the drawing.
 """
 
 import base64
+import binascii
 import re
 import unicodedata
 from array import array
@@ -43,6 +44,8 @@ MARK_CAP = 512  # teto de marcas de prompt por aba (P93)
 _DCS_END = re.compile("[\x07\x1b]")  # BEL or ESC: where a DCS body stops
 _SIXEL_HEAD = re.compile("[0-9;]*q")  # `DCS P1;P2;P3;q` = DECSIXEL (P83)
 _SIXEL_PREFIX = re.compile("[0-9;]*q?")  # o que ainda pode virar um DECSIXEL
+# o que ainda pode virar uma pergunta: DECSIXEL, DECRQSS (`$q`) ou XTGETTCAP
+_DCS_PREFIX = re.compile("[0-9;]*q?|[$+][q]?.*")
 _ESC_CACHE = {}
 _ESC_MAX = 1024
 
@@ -1831,8 +1834,8 @@ class Term:
                     self.dcs_len += len(parte)
                     if self.dcs_len > OSC_MAX:
                         self.dcs, self.dcs_drop = [], True
-                    elif self.dcs_len <= 8 and not _SIXEL_PREFIX.fullmatch("".join(self.dcs)):
-                        self.dcs, self.dcs_drop = [], True  # XTVERSION, DECRQSS...
+                    elif self.dcs_len <= 8 and not _DCS_PREFIX.fullmatch("".join(self.dcs)):
+                        self.dcs, self.dcs_drop = [], True  # XTVERSION e afins
                 if not m:
                     i = n
                     continue
@@ -1853,12 +1856,15 @@ class Term:
             i += 1
 
     def _dcs_done(self):
-        """DCS: only DECSIXEL (`...q`, P83) is decoded; the rest is dropped."""
+        """DCS: sixel, DECRQSS/XTGETTCAP; o resto cai (P83, P124)."""
         body, self.dcs = "".join(self.dcs), []
         self.dcs_len = 0
         self.state = "ground"
         if self.dcs_drop:  # P88: dropped body, discard silently
             self.dcs_drop = False
+            return
+        if body.startswith("+q"):  # XTGETTCAP (P124): só o que é verdade aqui
+            self._dcs_gettcap(body[2:])
             return
         m = _SIXEL_HEAD.match(body)
         if m is None:
@@ -1876,6 +1882,30 @@ class Term:
         if move and used:
             for _ in range(used):
                 self.newline()
+
+    def _dcs_gettcap(self, hexnames):
+        """XTGETTCAP (P124): o valor dos nomes termcap que são verdade aqui."""
+        entries = []
+        # o `;` entre os nomes é literal; só cada nome vem em hex (xterm)
+        for part in hexnames.split(";"):
+            try:
+                name = binascii.unhexlify(part)
+            except (binascii.Error, ValueError):
+                continue
+            # a paleta tem 256 (`Co`, como o `TERM` exportado), truecolor é 8
+            # bits por canal (`RGB`, como o `COLORTERM`) e o nome é o nosso
+            # (`TN`); o resto (teclas inclusas) recebe o negativo, como no Rust
+            value = {b"Co": "256", b"TN": "tortty-python", b"RGB": "8"}.get(name)
+            if value is not None:
+                entries.append(
+                    binascii.hexlify(name).decode()
+                    + "="
+                    + binascii.hexlify(value.encode()).decode()
+                )
+        if entries:
+            self.child_out += ("\x1bP1+r" + ";".join(entries) + "\x1b\\").encode()
+        else:
+            self.child_out += b"\x1bP0+r\x1b\\"
 
     def _apc_done(self):
         body, self.apc = "".join(self.apc), []

@@ -921,6 +921,13 @@ Rust parity: the meter existed (`PYTERM_PROF` and the socket `prof` verb)
 but had no flag. `parse_args` takes `--prof` and `main` sets the env before
 the late `view` import (`_PROF` reads at import). Check in `argv_parsing`.
 
+### P124 — XTGETTCAP answers what is true here (2026-11-26)
+
+Rust parity: `DCS + q ... ST` asked and this dropped everything but sixel.
+Now `Co=256`, `RGB=8` and `TN=tortty-python` answer in hex (the shipped `TERM`
+is the same as the Rust's); the rest — key names included — gets the negative.
+Pure check.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth
