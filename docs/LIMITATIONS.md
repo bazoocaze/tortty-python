@@ -76,8 +76,7 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   `/proc` (last descendant) and only then from the sequence, which needs a
   shell that emits it — the app does not ship shell integration. `OSC 133`
   marks are read (P93) and the exit status of the last command reaches the tab
-  label (P103), but the **output** of a command as a selectable range is not
-  done.
+  label (P103).
 - **Notifications go to the daemon only when the window is behind**: `OSC 9`
   and `777;notify` reach `org.freedesktop.Notifications` when the window is not
   active (and stay silent when there is no daemon); there is no per-app
@@ -93,8 +92,8 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   generation (`CellAnchor`, so scrolling and new output leave them alone), but a
   reflow bumps the generation and the selection is dropped instead of being
   re-derived from the logical line it was on.
-- **The search is plain text**: ASCII case folding, no regex; a query in a
-  huge history stops at 5000 matches (P94).
+- **The search is plain text**: ASCII case folding; a query in a huge
+  history stops at 5000 matches (P94).
 
 ## Keyboard
 
@@ -127,12 +126,12 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   everything else is the raw path.
 - **No optimized `f=100` beyond PNG**: PNG is read directly by cairo; raw RGBA
   goes through a copy because of the stride.
-- **Sixel always fills with the background**: kitty (APC `G`), iTerm2
-  (`OSC 1337;File=`, P84) and sixel (DECSIXEL, P83) all draw; in sixel a pixel
-  the stream never sets takes the tab's background and so does the colour before
-  the first `#` (P101). `Ps2=1` ("leave unset pixels as they are") is not
-  honoured: the payload cannot ask for transparency, and there is no
-  `Ps1`/aspect-ratio handling beyond the `"` raster.
+- **Sixel fills with the background, unless `Ps2=1`**: kitty (APC `G`),
+  iTerm2 (`OSC 1337;File=`, P84) and sixel (DECSIXEL, P83) all draw; in sixel
+  a pixel the stream never sets takes the tab's background, and so does the
+  colour before the first `#` (P101) — unless `Ps2=1`, which leaves unset
+  pixels alone (transparent, P121). There is no `Ps1`/aspect-ratio handling
+  beyond the `"` raster.
 
 ## Reflow and scrollback
 
@@ -158,13 +157,10 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
 - **Window position is only remembered on X11**: on Wayland the client does not
   choose where the window sits, so the state file stores only size and
   maximized. It is not a lack of code, it is the protocol.
-- **The shortcut table has no sequences**: `map`/`unmap` bind one chord to one
-  action (P95), so `ctrl+x ctrl+s` style sequences and a per-program table do not
-  exist.
+- **One chord, one action**: the shortcut table (`map`/`unmap`, P95) binds
+  each chord to a single action.
 - **Copy mode is a cursor, not an editor**: `Ctrl+Shift+Space` walks the
-  scrollback and yanks a cell-by-cell selection (P104), but there is no
-  line-wise mode, no search from inside the mode (the `Ctrl+Shift+F` bar is
-  another thing) and no editing of what was copied.
+  scrollback and yanks a cell-by-cell selection (P104).
 
 
 ## Scope (decision, not lack)
