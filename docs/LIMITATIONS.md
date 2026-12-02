@@ -49,8 +49,12 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
 
 - **Partial SGR**: implements 0, 1, 2 (faint), 3, 4 (with `4:n`), 5/6 (blink),
   7, 8 (hidden), 9/29 (strikethrough), 21, 22, 23, 24, 25, 27, 30–37, 39, 40–47,
-  49, 53/55 (overline), 90–97, 100–107, 38/48 (256 and truecolor). **Does not**
-  implement 58/59 (underline color, which the Rust draws).
+  49, 53/55 (overline), 90–97, 100–107, 38/48 (256 and truecolor). **No**
+  58/59 (underline color, which the Rust draws) **by decision**: the packed
+  cell (`pk`: fg in 25 bits, bg in 25, flags in 12) has no room for a third
+  colour, so it would take a fourth per-cell array — memory and one more
+  integer per cell on every draw — for a feature almost no program uses.
+  Do not propose it again unless the owner asks explicitly.
 - **No special margins**: `DECSTBM` (scroll region) and `? 6` (origin mode)
   work, but `? 3` (80/132) and `DECDHL`/`DECDWL` (double line) do not.
 - **A resize keeps the tab stops but not their history**: `HTS`, `TBC`, `CHT`
