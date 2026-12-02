@@ -17,6 +17,7 @@ ACTIONS = {
     "close_tab": None,
     "new_workspace": None,
     "close_workspace": None,
+    "rename_workspace": None,  # P126: sem acorde padrão, como no Rust
     "prev_prompt": None,
     "next_prompt": None,
     "search": None,

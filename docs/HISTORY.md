@@ -936,6 +936,13 @@ region (`r`) and the cursor style (`SP q`, shipped steady block = 2) answer;
 everything else — conformance included — gets the standard negative.
 Pure check.
 
+### P126 — `rename_workspace` in the keymap table (2026-11-26)
+
+Rust parity (`WsRename`): renaming lived only in the sidebar card menu, with
+no mappable action. Registered with no default chord on purpose (like the
+Rust — `F2` belongs to the child) and routed to the existing
+`ws.start_rename()` from `run_action`. Check in `shortcut_table`.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

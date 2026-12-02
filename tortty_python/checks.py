@@ -2237,6 +2237,13 @@ def shortcut_table():
     # P97: carregar o workspace é ação da tabela, como andar por eles
     assert b.get("up", ["super", "shift"]) == ("ws_move_up", None)
     assert b.get("down", ["super", "shift"]) == ("ws_move_down", None)
+    # P126: renomear é ação sem acorde padrão (como o Rust); o dono mapeia
+    assert keymap.check_map("ctrl+shift+r rename_workspace") is None
+    assert keymap.Bindings(["map ctrl+shift+r rename_workspace"]).get("r", ["ctrl", "shift"]) == (
+        "rename_workspace",
+        None,
+    )
+    assert keymap.Bindings().get("r", ["ctrl", "shift"]) is None
     # e o config: `map` acumula sobre os defaults, `unmap` normalizado na tabela
     from . import config
 

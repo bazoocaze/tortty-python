@@ -119,9 +119,10 @@ them or overrides that one chord; deleting your line goes back to the default.
 `CHORD` is `modifier+...+key` with `ctrl`, `shift`, `alt`, `super` and the key
 as a GDK name (`page_up`, `f2`, `up`, `Return`) or one character. A digit under
 `ctrl`, `alt` or `super` is read from the physical key, so a non-QWERTY layout
-reaches the same number. The 21 actions:
+reaches the same number. The 22 actions:
 
 `copy`, `paste`, `new_tab`, `close_tab`, `new_workspace`, `close_workspace`,
+`rename_workspace` (no default chord, like the Rust),
 `prev_prompt`, `next_prompt`, `search`, `copy_mode`, `open_config`,
 `scroll_page_up`, `scroll_page_down`, `scroll_top`, `scroll_bottom`, `ws_prev`,
 `ws_next`, `ws_move_up`, `ws_move_down`, `select_tab N`, `select_workspace N`

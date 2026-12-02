@@ -1313,6 +1313,9 @@ class TorttyWindow(Gtk.Window):
         elif acao == "close_workspace":
             if ws is not None:
                 self.close_workspace(ws)
+        elif acao == "rename_workspace":  # P126: o cartão já sabe renomear
+            if ws is not None:
+                ws.start_rename()
         elif acao == "open_config":
             self.open_config()
         elif acao == "search":
