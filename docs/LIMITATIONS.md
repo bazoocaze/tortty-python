@@ -77,8 +77,7 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   shell that emits it — the app does not ship shell integration. `OSC 133`
   marks are read (P93) and the exit status of the last command reaches the tab
   label (P103), but the **output** of a command as a selectable range is not
-  done, and the command line itself never reaches the label:
-  `133;B`/`C;cmdline=` carry it and the terminal ignores what they say.
+  done.
 - **Notifications go to the daemon only when the window is behind**: `OSC 9`
   and `777;notify` reach `org.freedesktop.Notifications` when the window is not
   active (and stay silent when there is no daemon); there is no per-app
@@ -94,8 +93,8 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   generation (`CellAnchor`, so scrolling and new output leave them alone), but a
   reflow bumps the generation and the selection is dropped instead of being
   re-derived from the logical line it was on.
-- **The search is plain text**: ASCII case folding, no regex and no whole-word
-  mode; a query in a huge history stops at 5000 matches (P94).
+- **The search is plain text**: ASCII case folding, no regex; a query in a
+  huge history stops at 5000 matches (P94).
 
 ## Keyboard
 
@@ -164,8 +163,8 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   exist.
 - **Copy mode is a cursor, not an editor**: `Ctrl+Shift+Space` walks the
   scrollback and yanks a cell-by-cell selection (P104), but there is no
-  line-wise mode, no word motion (`w`/`b`), no search from inside the mode (the
-  `Ctrl+Shift+F` bar is another thing) and no editing of what was copied.
+  line-wise mode, no search from inside the mode (the `Ctrl+Shift+F` bar is
+  another thing) and no editing of what was copied.
 
 
 ## Scope (decision, not lack)
