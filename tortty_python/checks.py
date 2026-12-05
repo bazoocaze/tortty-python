@@ -721,6 +721,28 @@ def sixel_decoded():
     assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
 
 
+def output_clipboard():
+    """P128: a saída do último comando é o range que as marcas nomeiam."""
+    from .keymap import Bindings, check_map
+
+    assert check_map("ctrl+shift+y copy_output") is None
+    assert Bindings().get("y", ["ctrl", "shift"]) == ("copy_output", None)
+    t = Term(cols=20, rows=6)
+    assert t.output_text() is None  # sem marcas, nada a nomear
+    t.feed("\x1b]133;A\x1b\\$ eco\r\n")  # prompt
+    t.feed("\x1b]133;C\x1b\\")  # o comando começou a escrever aqui
+    t.feed("linha 1\r\nlinha 2\r\n")
+    # ainda rodando: sem `D`, o fim é a última linha viva
+    assert t.output_text() == "linha 1\nlinha 2"
+    t.feed("\x1b]133;D;0\x1b\\")
+    assert t.output_span() is not None
+    assert t.output_text() == "linha 1\nlinha 2"
+    assert t.cmd_status == 0
+    # um `D` sem saída nenhuma não inventa texto
+    t.feed("\x1b]133;C\x1b\\\x1b]133;D;0\x1b\\")
+    assert t.output_text() == ""
+
+
 def viewer_pager():
     """P127: `$PAGER` num dump cru, o nosso `less -R` no que leva cor."""
     from . import pager
@@ -2906,6 +2928,7 @@ ALL = (
     sixel_decoded,
     xtgettcap,
     viewer_pager,
+    output_clipboard,
     decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,

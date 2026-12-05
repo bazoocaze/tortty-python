@@ -2135,6 +2135,43 @@ class Term:
         while self.marks and self.marks[0].line < first:
             del self.marks[0]
 
+    def output_span(self):
+        """Linhas absolutas da saída do último comando: do `C` ao `D` (P128).
+
+        Sem `D` (o comando ainda roda) o fim é a última linha viva, como no Rust:
+        a saída existe mesmo antes do fim. Sem `C`, não há saída a nomear.
+        """
+        self._marks_prune()
+        start = None
+        for m in reversed(self.marks):
+            if m.kind == "C":
+                start = m.line
+                break
+        if start is None:
+            return None
+        end = next((m.line for m in self.marks if m.kind == "D" and m.line >= start), None)
+        if end is None:
+            end = self.scrolled + self.rows  # o comando ainda está rodando
+        return start, end - 1
+
+    def output_text(self):
+        """Texto da saída do último comando (P128), pelo caminho da seleção.
+
+        Faixa vazia (`C` e `D` na mesma linha) é `""`, não `None`: o comando
+        rodou e não escreveu nada, o que é diferente de não haver marcas.
+        """
+        span = self.output_span()
+        if span is None:
+            return None
+        first, last = span
+        if last < first:
+            return ""
+        rows = [self.abs_row(line) for line in range(first, last + 1)]
+        if any(r is None for r in rows):
+            return None  # parte da saída caiu do histórico: não vem pela metade
+        txt = self._span_text(rows, (0, 0), (len(rows) - 1, self.cols))
+        return txt.rstrip("\n")
+
     def prompt_line(self, start, back):
         """Linha do prompt anterior (`back`) ou seguinte a `start` (P93)."""
         self._marks_prune()

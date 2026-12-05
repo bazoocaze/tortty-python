@@ -2168,6 +2168,13 @@ class TermView(Gtk.DrawingArea):
         cb.store()
         return text
 
+    def set_clipboard(self, text):
+        """Põe `text` no clipboard e no PRIMARY — é o que a cópia da saída faz (P128)."""
+        for sel in (Gdk.SELECTION_CLIPBOARD, Gdk.SELECTION_PRIMARY):
+            cb = Gtk.Clipboard.get(sel)
+            cb.set_text(text, -1)
+            cb.store()
+
     def paste(self, selection=Gdk.SELECTION_CLIPBOARD):
         text = Gtk.Clipboard.get(selection).wait_for_text()
         if text:

@@ -52,11 +52,6 @@ of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
 
-P128 — `copy_output`: the last command's output on the clipboard. **Activity.**
-Rust parity (`B78`, `Ctrl+Shift+Y`): the range the `OSC 133` marks name (last
-`C` to the following `D`, or to the last line alive while it runs), extracted
-by the selection's road, onto `CLIPBOARD` and `PRIMARY`.
-
 P129 — `view_output`: that same range alone in a viewer tab. **Activity.**
 Rust parity (`B79`, `Ctrl+Shift+Alt+O`): the seed of `P128` handed to the
 `P127` primitive, `dump_span` giving the range its colour.

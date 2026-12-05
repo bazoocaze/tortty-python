@@ -951,6 +951,14 @@ it is against a plain dump (escapes we did not choose break its search), our
 `less -R` against the ANSI snapshot. The temp file dies with the tab; a toast
 names the tab because the keys there belong to the pager.
 
+### P128 — the last command's output on the clipboard (2026-11-26)
+
+Rust parity (`B78`, `Ctrl+Shift+Y`): the range the `OSC 133` marks already name
+— from the last `C` to the following `D`, or to the last line alive while the
+command runs — taken by the selection's road onto `CLIPBOARD` and `PRIMARY`.
+No marks, a toast instead of copying the screen and calling it output; a `C`
+and `D` on the same line is empty output, which is not the same thing.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

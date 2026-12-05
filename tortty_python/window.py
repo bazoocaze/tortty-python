@@ -1105,6 +1105,22 @@ class TorttyWindow(Gtk.Window):
             data += "\n"
         return self.open_viewer(data, "Scrollback viewer")
 
+    def copy_output(self):
+        """A saída do último comando no clipboard (`copy_output`, P128/B78)."""
+        v = self.view
+        txt = None if v is None else v.term.output_text()
+        if txt is None:
+            self.show_toast(
+                "Copy output",
+                "no command output to take (the shell sends no `OSC 133` marks)",
+                aviso=True,
+            )
+            return False
+        if not txt:
+            return False  # o comando não escreveu nada: não há o que pôr
+        v.set_clipboard(txt)
+        return True
+
     def open_viewer(self, data, titulo):
         """O dump num arquivo temporário e o pager nele, em aba nova (P127/B81)."""
         ws = self.current
@@ -1362,6 +1378,8 @@ class TorttyWindow(Gtk.Window):
             self.open_config()
         elif acao == "view_scrollback":  # P127: o histórico no pager
             return self.view_scrollback()
+        elif acao == "copy_output":  # P128: a saída do último comando
+            return self.copy_output()
         elif acao == "search":
             return bool(v is not None and v.start_search())
         elif acao == "copy_mode":
