@@ -981,6 +981,19 @@ puts the percentage on the label, the card and the window title, `bar` paints
 percentage (full when the program gives no number). Live: in a 158-px card,
 30% gives 46 px and 90% gives 138 px. Bugs 27 and 28 came out of this.
 
+### P132 — one notification table, one list, one arrival (2026-12-05)
+
+Rust parity (`refactor(notifications): one state table, two sinks`). The pure
+`notify.py` holds the table -- `in_flight` and `notifies` per state -- so the bar
+asks only the first and the notification only the second; the bar is now
+**derived** from a record instead of storing a pair (bug 28's family dies at the
+root). One bounded list (8, keyed by source and id) takes every source: BEL,
+`OSC 9`, `777`, `9;4` in a final state and a long command, which moved here from
+the window. The `✓/✗N` glyph left the tab: presence decides one arrival (flash,
+badge or card) and the toast wears the shade. Live: 40% → 64 px, `9;4;2` takes
+the bar away and toasts red, a background tab badges until visited.
+
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

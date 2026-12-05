@@ -78,6 +78,8 @@ The tortty_python/ package installs the `tortty-python` command and also runs as
   captures and compares pixels (needs a display)
 - tortty_python/__main__.py — python -m tortty_python (calls cli.run)
 - tortty_python/__init__.py — facade with lazy import (tortty_python.Term does not pull Gtk)
+- tortty_python/notify.py — the notification list, the state table
+  (in_flight/notifies) and the bar derived from a record — pure
 - tortty_python/palette.py — cell colors/flags, xterm-256 palette (int and
   float), the per-tab Theme (P49: config colors + OSC 4/10-12), DEC charset
 - tortty_python/term.py — grid, cursor, VT parser; does not know GTK

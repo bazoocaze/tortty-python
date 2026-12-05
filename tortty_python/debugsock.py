@@ -16,6 +16,7 @@ import struct
 
 VERBS = (
     "state",
+    "notifications",
     "text",
     "write",
     "drop",
@@ -94,6 +95,9 @@ def dispatch(target, line):
     try:
         if cmd == "state":
             return _ok(**target.debug_state())
+        if cmd == "notifications":
+            # every tab's list, newest first: the text a mark only points at
+            return _ok(notifications=target.debug_notifications())
         if cmd == "text":
             return _ok(
                 lines=target.debug_text(

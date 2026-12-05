@@ -19,7 +19,7 @@ import tempfile
 import time
 import zlib
 
-from . import kitty_kbd, mouse, shortcut, state, style, term
+from . import kitty_kbd, mouse, shortcut, state, style
 from .palette import (
     BLINK,
     BOLD,
@@ -737,11 +737,11 @@ def progress_show():
     with open(p, "w") as f:
         f.write("progress_show banner\n")
     assert not config.load(p).ok  # a value outside the list is a line error
-    # the bar exists in the CSS and comes from the tokens (no loose hex); the
-    # error is a variant of the same rule and `frac` belongs to the widget
+    # the bar exists in the CSS and comes from the tokens (no loose hex); each
+    # state is a variant of the same rule and `frac` belongs to the widget
     css = style.css({})
-    assert ".progbar progress" in css and ".progbar.prog-err progress" in css
-    assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_ERR in css
+    assert ".progbar progress" in css and ".progbar.prog-pause progress" in css
+    assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_PAUSE in css
 
 
 def progress_ink():
@@ -754,19 +754,17 @@ def progress_ink():
     """
     from . import style
 
-    assert style.progress_ink(None) == ("prog-ok", 0.0)
-    assert style.progress_ink((0, 50)) == ("prog-ok", 0.0)  # `0` takes the bar away
+    assert style.progress_ink(None) == ("prog-ok", 0.0)  # no bar at all
     assert style.progress_ink((1, 30)) == ("prog-ok", 0.3)
-    assert style.progress_ink((1, None)) == ("prog-ok", 1.0)  # no number: full
-    assert style.progress_ink((2, 50)) == ("prog-err", 0.5)
     assert style.progress_ink((4, None)) == ("prog-pause", 1.0)  # paused, yellow
+    assert style.progress_ink((4, 40)) == ("prog-pause", 0.4)  # paused with a number
     assert style.progress_ink((3, 25)) == ("prog-indet", 0.25)  # indeterminate
     assert style.progress_ink((1, 250)) == ("prog-ok", 1.0)  # out of range: clamped
     assert style.progress_ink((1, -5)) == ("prog-ok", 0.0)
     # and each of those classes has to exist in the generated CSS (the same one
     # serves the tab's bar and the card's)
     css = style.css()
-    for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
+    for cls in ("prog-ok", "prog-pause", "prog-indet"):
         assert ".progbar.%s progress" % cls in css, cls
 
 
@@ -825,6 +823,137 @@ def output_clipboard():
     # a `D` with no output at all invents no text
     t.feed("\x1b]133;C\x1b\\\x1b]133;D;0\x1b\\")
     assert t.output_text() == ""
+
+
+def notifications():
+    """P132: one state table and one keyed list serve progress and notification."""
+    from . import notify
+
+    # the table: the only two questions any consumer asks
+    esperado = {
+        "working": (True, False),
+        "blocked": (True, True),
+        "paused": (True, True),
+        "done": (False, True),
+        "error": (False, True),
+        "idle": (False, True),
+    }
+    for estado in notify.State:
+        assert (notify.in_flight(estado), notify.notifies(estado)) == esperado[estado.value], (
+            estado,
+            esperado[estado.value],
+        )
+    assert not notify.in_flight(None) and not notify.notifies(None)  # no record
+    # a pause asks the user exactly like a block does; an error is red, a wait
+    # for the user yellow
+    assert notify.shade(notify.State.BLOCKED) is notify.Shade.WARN
+    assert notify.shade(notify.State.PAUSED) is notify.Shade.WARN
+    assert notify.shade(notify.State.ERROR) is notify.Shade.ERR
+    assert notify.shade(notify.State.WORKING) is notify.Shade.INFO
+    # the bar is derived from the record, and only work in flight has one
+    assert notify.bar_ink(notify.Record(notify.State.WORKING, 30)) == (1, 30)
+    assert notify.bar_ink(notify.Record(notify.State.WORKING)) == (3, None)  # no number
+    assert notify.bar_ink(notify.Record(notify.State.PAUSED, 40)) == (4, 40)
+    assert notify.bar_ink(notify.Record(notify.State.ERROR, 40)) is None  # final: news
+    assert notify.bar_ink(notify.Record(notify.State.DONE, 40)) is None
+    assert notify.bar_ink(notify.Record()) is None
+
+    # the list: bounded, keyed by (source, id), newest first
+    fila = notify.List()
+    for i in range(12):
+        assert fila.push(notify.Notif(notify.Source.OSC9, body="n%d" % i))
+    assert len(fila) == notify.LIST_MAX and fila.first().body == "n11", fila.entries
+    assert fila.entries[-1].body == "n4", fila.entries[-1]
+    # the same (source, id) is the same notification being updated
+    fila = notify.List()
+    fila.push(notify.Notif(notify.Source.OSC7501, id="build", body="working"))
+    fila.push(notify.Notif(notify.Source.OSC9, body="outra"))
+    fila.push(notify.Notif(notify.Source.OSC7501, id="build", body="done"))
+    assert len(fila) == 2 and fila.first().body == "done", fila.entries
+    # an id means nothing to another source
+    fila.push(notify.Notif(notify.Source.OSC99, id="build", body="99"))
+    assert len(fila) == 3
+    # no id, no identity: always a new entry
+    fila = notify.List()
+    fila.push(notify.Notif(notify.Source.OSC9, body="a"))
+    fila.push(notify.Notif(notify.Source.OSC9, body="a"))
+    assert len(fila) == 2
+    # the BEL says nothing, so it replaces itself and labels itself
+    fila = notify.List()
+    fila.push(notify.Notif(notify.Source.BELL))
+    fila.push(notify.Notif(notify.Source.BELL))
+    assert len(fila) == 1 and fila.first().label() == "BEL", fila.entries
+    # a message of control characters only is not an event
+    fila = notify.List()
+    assert not fila.push(notify.Notif(notify.Source.OSC9, body="\x01\x02")) and len(fila) == 0
+    # fields are cleaned and capped, and title/body stay apart
+    n = notify.Notif(notify.Source.OSC777, title="ti\ntle", body="corpo " + "a" * 900)
+    fila.push(n)
+    guardado = fila.first()
+    assert guardado.title == "title", guardado.title
+    assert guardado.body.startswith("corpo aaa") and len(guardado.body) == notify.FIELD_MAX
+    assert guardado.text().startswith("title — corpo")
+    assert guardado.label() == guardado.text()
+    # remove retires by key and says whether there was one
+    fila = notify.List()
+    fila.push(notify.Notif(notify.Source.OSC99, id="x", body="oi"))
+    assert fila.remove(notify.Source.OSC99, "x") and len(fila) == 0
+    assert not fila.remove(notify.Source.OSC99, "x")
+
+    # the terminal: every source lands in the same list and moves one counter
+    t = Term(cols=20, rows=5)
+    assert t.progress is None and t.notifs == 0 and len(t.notifications) == 0
+    t.feed("\x1b]9;ola\x07")
+    assert t.notifs == 1 and t.notifications.first().source is notify.Source.OSC9
+    assert t.last_notification() == "ola", t.last_notification()
+    t.feed("\x1b]777;notify;assunto;corpo\x07")
+    assert t.notifications.first().title == "assunto"
+    assert t.notifications.first().body == "corpo"
+    # `9;4` feeds the record, and the bar is derived from it
+    t.feed("\x1b]9;4;1;30\x07")
+    assert t.progress == (1, 30), t.progress
+    assert t.notifs == 2, "progress in flight is not news"
+    t.feed("\x1b]9;4;3\x07")
+    assert t.progress == (3, None), t.progress
+    # a final state is news once, with the state's word as the text, and the bar
+    # goes away (a final state is not in flight)
+    t.feed("\x1b]9;4;2;50\x07")
+    assert t.progress is None, t.progress
+    assert t.notifs == 3, t.notifs
+    entrada = t.notifications.first()
+    assert (entrada.source, entrada.body) == (notify.Source.PROGRESS, "error"), entrada
+    assert entrada.shade is notify.Shade.ERR, entrada.shade
+    # a repeater says nothing and is not a new entry
+    for _ in range(3):
+        t.feed("\x1b]9;4;2;50\x07")
+    assert t.notifs == 3, t.notifs
+    t.feed("\x1b]9;4;4;10\x07")  # paused: still in flight, still news
+    assert t.progress == (4, 10) and t.notifs == 4, (t.progress, t.notifs)
+    t.feed("\x1b]9;4;0\x07")  # clear: no bar and nothing to say
+    assert t.progress is None and t.notifs == 4, (t.progress, t.notifs)
+    # a long command notifies through the same list; a fast one never does
+    t = Term(cols=20, rows=5)
+    t.shell_notify_secs = 1
+    t.now_ms = 0
+    t.feed("\x1b]133;C\x07")
+    t.now_ms = 2500
+    t.feed("\x1b]133;D;0\x07")
+    assert t.notifs == 1, t.notifs
+    entrada = t.notifications.first()
+    assert (entrada.source, entrada.body) == (notify.Source.OSC133, "exit 0 \u00b7 2.5 s"), entrada
+    assert entrada.shade is notify.Shade.INFO, entrada.shade
+    t = Term(cols=20, rows=5)
+    t.shell_notify_secs = 1
+    t.now_ms = 0
+    t.feed("\x1b]133;C\x07")
+    t.now_ms = 400
+    t.feed("\x1b]133;D;1\x07")
+    assert t.notifs == 0, "a fast command is one somebody was watching"
+    # the app's own notification (a `bell visual`) enters the same road
+    t.push_notification(notify.Source.BELL)
+    assert t.notifs == 1 and t.last_notification() == "BEL"
+    t.push_notification(notify.Source.BELL)
+    assert t.notifs == 2 and len(t.notifications) == 1, "the BEL keeps one entry"
 
 
 def output_viewer():
@@ -1768,28 +1897,6 @@ def hyperlinks():
     # CSI 3J apaga o histórico e a tabela: não sobra índice apontando pra nada
     t.feed("\x1b[3J")
     assert (t.links, t.link) == ([], 0)
-
-
-def notifications():
-    """`OSC 9`/`777` contam e guardam o texto; a barra de progresso não."""
-    t = Term()
-    t.feed("\x1b]9;build done\x07")
-    assert (t.notifs, t.notif_text) == (1, "build done")
-    # `9;4;estado[;%]` é a barra do mintty/ConEmu: engolida, não é recado
-    t.feed("\x1b]9;4;1;50\x07\x1b]9;4;3\x07")
-    assert (t.notifs, t.notif_text) == (1, "build done")
-    # `777;notify;título;corpo` (urxvt) junta os dois; o resto do 777 não é nada
-    t.feed("\x1b]777;notify;make;all done\x07")
-    assert t.notif_text == "make: all done"
-    t.feed("\x1b]777;notify;;body only\x07")
-    assert t.notif_text == "body only"
-    t.feed("\x1b]777;foo;bar\x07\x1b]777\x07\x1b]9;\x07")
-    assert t.notifs == 3  # nada disso conta: nem 777 alheio, nem texto vazio
-    # controle sai do texto (vai para uma linha de tela) e o tamanho tem teto
-    t.feed("\x1b]9;a\nb\tc\x07")
-    assert t.notif_text == "abc"
-    t.feed("\x1b]9;" + "x" * 900 + "\x07")
-    assert len(t.notif_text) == term.NOTIF_MAX
 
 
 def osc9_progress():
@@ -2773,17 +2880,6 @@ def style_contrast():
         (style.CARD_FG, style.TAB_BAR_BG),
         (style.CARD_FG, style.TAB_ACTIVE_BG),
         (style.CARD_FG, style.BELL_BG),
-        # o status da aba (P103) fica em quatro fundos diferentes
-        *[
-            (fg, bg)
-            for fg in (style.TAB_OK_FG, style.TAB_ERR_FG)
-            for bg in (
-                style.TAB_BAR_BG,
-                style.TAB_ACTIVE_BG,
-                style.BELL_BG,
-                style.NOTIF_BG,
-            )
-        ],
         (style.TOAST_FG, style.TOAST_BG),
         (style.TOAST_DETAIL_FG, style.TOAST_BG),
         (style.TOAST_WARN_FG, style.TOAST_WARN_BG),
@@ -3037,6 +3133,7 @@ ALL = (
     shell_notify,
     progress_show,
     progress_ink,
+    notifications,
     output_viewer,
     decrqss,
     huge_osc_is_linear,
@@ -3098,7 +3195,6 @@ ALL = (
     strike_and_overline,
     screen_scroll,
     rep_and_keypad,
-    notifications,
     osc9_progress,
     pixel_mouse,
     mouse_urxvt_and_utf8,

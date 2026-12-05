@@ -50,3 +50,18 @@ requirements): target OS, target features (splits, attention notice, CLI),
 throughput/latency, install form. The study, the blocks in the code and the cost
 of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
+
+P133 — `OSC 7501`, the Program Status Protocol. **Feature, queued on the
+owner's word (2026-12-05: "depois").** The state table and the notification
+list already exist (`notify.py`, P132), so this arrives as a **parser only**:
+`idle`/`working`/`done`/`blocked`/`paused`/`error`, `kind` (permission,
+question, auth), `app`, `title`, `msg`, `id` and the `?` feature-detection
+reply, with the spec's hard limits (whole report discarded before any record is
+touched: 4096 for the sequence, 128/32/8 for the id, 2048 for the message, 192
+for the title, 256 records). It is what makes the table show its reason: only a
+rich report can say *blocked on a permission* instead of "something happened",
+and `blocked`/`paused` are already in the table waiting for it. Route: a
+`Status` object with the record map and the root record, `Term.stat` becoming a
+lookup instead of a single record, and the reference implementation is the Rust
+`crates/core/src/status.rs` (704 lines, no drawing in it). No new config key:
+`progress_show` is already the only place the bar is asked about.

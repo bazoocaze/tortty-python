@@ -237,7 +237,6 @@ class TermView(Gtk.DrawingArea):
         on_bell=None,
         on_notify=None,
         on_progress=None,
-        on_status=None,
         on_context=None,
         shortcuts=None,
     ):
@@ -245,15 +244,13 @@ class TermView(Gtk.DrawingArea):
         self.on_exit = on_exit  # chamada quando o shell sai
         self.on_title = on_title  # chamada quando o título (OSC) muda
         self.on_bell = on_bell  # chamada quando o app manda BEL (P34)
-        self.on_notify = on_notify  # chamada no `OSC 9`/`777` (P44)
-        self.on_progress = on_progress  # chamada no `OSC 9;4` (P65)
-        self.on_status = on_status  # chamada no `OSC 133;D` da aba (P103)
+        self.on_notify = on_notify  # one arrival in the list (P132)
+        self.on_progress = on_progress  # the bar changed (`OSC 9;4`, P65)
         self.on_context = on_context  # botão direito: menu do window (P71)
         self.shortcuts = shortcuts  # atalhos da janela (prioridade)
         self.font_features = font_features  # liga/calt do Pango (P45)
-        self._notifs = 0  # `OSC 9`/`777` já entregues ao host (P44)
-        self._progress = None  # último `OSC 9;4` já entregue ao host (P65)
-        self._status = None  # último status de comando já entregue (P103)
+        self._notifs = 0  # arrivals already handed to the host (P132)
+        self._progress = None  # last `OSC 9;4` handed to the host (P65)
         self._clip_seq = 0  # `OSC 52` já entregue ao clipboard (P64)
         self._cwd = None  # último `OSC 7` já refletido no rótulo (P47)
         self._title = DEFAULT_TITLE
@@ -641,18 +638,14 @@ class TermView(Gtk.DrawingArea):
             self.term.bells = 0
             if self.on_bell:
                 self.on_bell(self)
-        if self.term.notifs != self._notifs:  # `OSC 9`/`777` (P44)
+        if self.term.notifs != self._notifs:  # one arrival in the list (P132)
             self._notifs = self.term.notifs
             if self.on_notify:
-                self.on_notify(self, self.term.notif_text)
-        if self.term.progress != self._progress:  # `OSC 9;4` (P65)
+                self.on_notify(self)
+        if self.term.progress != self._progress:  # the bar changed (P65)
             self._progress = self.term.progress
             if self.on_progress:
                 self.on_progress(self, self._progress)
-        if self.term.cmd_status != self._status:  # `OSC 133;D` (P103)
-            self._status = self.term.cmd_status
-            if self.on_status:
-                self.on_status(self, self._status)
         self._anim_ensure()  # P92: `a=a` acabou de ligar uma animação?
         if self.term.cwd != self._cwd:  # `OSC 7` (P47): o cwd do shell mudou
             self._cwd = self.term.cwd

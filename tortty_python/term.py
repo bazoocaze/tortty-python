@@ -12,6 +12,7 @@ from array import array
 from typing import NamedTuple
 from urllib.parse import unquote
 
+from . import notify
 from .graphics import Graphics
 from .palette import (
     BLINK,
@@ -156,9 +157,6 @@ def _crop_row(row, cols):
 _CSI_CACHE = {}
 _CSI_MAX = 1024
 
-# `OSC 9`/`777`: cap on the stored text — an app notifying in a loop cannot grow
-# it without bound (the text is for one toast/badge line).
-NOTIF_MAX = 512
 # title stack (`CSI 22`/`23 t`): the Rust stops at 16 too
 TITLE_STACK_MAX = 16
 # Title characters that draw nothing and only move the layout: the title comes
@@ -378,6 +376,13 @@ def _end_of_content(row):
         if not _padding(row, x):
             return x + 1
     return 0
+
+
+def _dur_text(secs):
+    """How long a command took: one decimal below a minute, minutes past it."""
+    if secs < 60:
+        return "%.1f s" % secs
+    return "%dm %02ds" % (int(secs) // 60, int(secs) % 60)
 
 
 def _osc_progress(arg):
@@ -600,14 +605,18 @@ class Term:
         self.app_cursor = False  # DECCKM (?1): setas em modo aplicação
         # DECSCUSR (CSI 6 q): (shape, blink) asked by the app; None = config
         self.app_cursor_style = None
-        self.bells = 0  # BEL contados (o host decide visual/audível)
-        # app notification (`OSC 9`/`777`, P44): the text and the counter stay
-        # here; the window decides toast, badge and urgency
+        self.bells = 0  # BEL counted (the host decides visual/audible)
+        # notifications (P132): one bounded list per tab, keyed by
+        # `(source, id)`, and the counter the host watches. The text lives in the
+        # list; `notifs` only says something arrived.
+        self.notifications = notify.List()
         self.notifs = 0
-        self.notif_text = ""
-        # progress (`OSC 9;4`, P65): (state, %) or None; the window shows it (in
-        # the tab label), on the same poll that delivers `notifs`
-        self.progress = None
+        # what the program reports it is doing; the bar is DERIVED from it
+        # (`progress` below), so no percentage is stored twice
+        self.stat = notify.Record()
+        # `133;D`: a command that ran this long notifies, whatever the status
+        # was. The app syncs it from `shell_notify_secs` (0 = never).
+        self.shell_notify_secs = 0
         # `OSC 52` (the app's clipboard, P64): the decoded text and the counter;
         # the view is who puts it in Gtk.Clipboard (same shape as notifications)
         self.clip_seq = 0
@@ -2012,11 +2021,11 @@ class Term:
             # estado na aba (P65); um TUI ocupado manda a 1 Hz, não é toast
             p = _osc_progress(o[2:])
             if p is None:
-                self._notify(o[2:])
-            elif p[0] == 0:
-                self.progress = None
-            elif p[0] <= 4:
-                self.progress = p  # estado fora de 0..4: engolido, como sempre
+                # not the progress form: `OSC 9;text` is a notification, and the
+                # text is all it carries
+                self.notify(notify.Notif(notify.Source.OSC9, body=o[2:]))
+            else:
+                self._osc_stat(*p)
         elif o == "133" or o.startswith("133;"):
             self._osc_mark(o[4:])
         elif o.startswith("777;"):
@@ -2129,6 +2138,7 @@ class Term:
         elif kind == "D" and self.cmd_t0 is not None:
             self.cmd_secs = max(0, (self.now_ms - self.cmd_t0) / 1000)
             self.cmd_t0 = None
+            self._command_done(status)
         line = self.scrolled + self.cy  # a linha de hoje vira absoluta e não anda
         mark = Mark(line, kind, status)
         if self.marks and self.marks[-1] == mark:
@@ -2137,6 +2147,25 @@ class Term:
         if len(self.marks) > MARK_CAP:
             del self.marks[0]
         self._marks_prune()
+
+    def _command_done(self, status):
+        """`133;D`: a long command notifies, whatever the status was (P132).
+
+        A fast command means somebody was watching -- the screen is the source of
+        truth for what just happened -- so speed alone is never news. Raised on
+        the `D`, because the next prompt (`A`) drops the status record.
+        """
+        limite, secs = self.shell_notify_secs, self.cmd_secs
+        if not limite or secs is None or secs < limite:
+            return
+        saida = "done" if status is None else "exit %d" % status
+        self.notify(
+            notify.Notif(
+                notify.Source.OSC133,
+                body="%s · %s" % (saida, _dur_text(secs)),
+                shade=notify.Shade.INFO if status in (None, 0) else notify.Shade.ERR,
+            )
+        )
 
     def _marks_prune(self):
         """Marca cuja linha saiu do histórico não volta (como no P32)."""
@@ -2192,31 +2221,61 @@ class Term:
         depois = [ln for ln in linhas if ln > start]
         return min(depois) if depois else None
 
-    def _notify(self, text):
-        """Notificação do app (P44): texto limpo e contador.
+    @property
+    def progress(self):
+        """`OSC 9;4` derived from the record: the bar has no state of its own.
 
-        O host é quem decide (toast na aba da frente, badge na de trás); aqui
-        só entra o que uma linha de tela aguenta.
+        A final state has no bar (it is news for the list); work without a
+        number is indeterminate; a wait for the user keeps the warning shade.
+        All of it is one question -- `in_flight` -- asked of the table.
         """
-        clean = "".join(c for c in text if c >= " " and c != "\x7f")[:NOTIF_MAX]
-        if not clean:
-            return
-        self.notif_text = clean
-        self.notifs += 1
+        return notify.bar_ink(self.stat)
+
+    def notify(self, notif):
+        """Puts one notification in the list; the host sees the counter move."""
+        if self.notifications.push(notif):
+            self.notifs += 1
+
+    def push_notification(self, source):
+        """The app's own notification (a `bell visual`): it decides, we keep it."""
+        self.notify(notify.Notif(source))
+
+    def last_notification(self):
+        """The newest entry's label: what a surface with one line shows."""
+        first = self.notifications.first()
+        return "" if first is None else first.label()
+
+    def _osc_stat(self, code, pct):
+        """`OSC 9;4`: the form feeds the record the bar and the list read.
+
+        It is a state, not a sentence: a 1 Hz repeater says nothing, and only a
+        final state is news -- with the state's own word as the text, because the
+        form carries none.
+        """
+        if code not in (0, 1, 2, 3, 4):
+            return  # a digit we give no meaning to is not this form: dropped whole
+        estado = {
+            0: None,  # clear: nothing is in flight and there is nothing to say
+            1: notify.State.WORKING,
+            2: notify.State.ERROR,
+            3: notify.State.WORKING,  # indeterminate: busy, no percentage
+            4: notify.State.PAUSED,
+        }[code]
+        antes = self.stat
+        self.stat = notify.Record(estado, None if code == 3 else pct)
+        if self.stat != antes and notify.notifies(estado):
+            self.notify(
+                notify.Notif(notify.Source.PROGRESS, body=estado.value, shade=notify.shade(estado))
+            )
 
     def _osc_notify777(self, arg):
-        """`OSC 777;notify;título;corpo` (urxvt): só `notify` é recado."""
+        """`OSC 777;notify;title;body` (urxvt): only `notify` is a message."""
         parts = arg.split(";", 2)
         if parts[0] != "notify":
             return
-        title = parts[1] if len(parts) > 1 else ""
-        body = parts[2] if len(parts) > 2 else ""
-        if not title:
-            self._notify(body)
-        elif body:
-            self._notify(title + ": " + body)
-        else:
-            self._notify(title)
+        title = parts[1] if len(parts) > 1 else None
+        body = parts[2] if len(parts) > 2 else None
+        self.notify(notify.Notif(notify.Source.OSC777, title=title, body=body))
 
     def _osc_cwd(self, arg):
         """`OSC 7`: `file://host/caminho` do shell, já decodificado (P47).

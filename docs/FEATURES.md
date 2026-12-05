@@ -231,11 +231,10 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   live on absolute lines, so scrolling and output do not move them (capped at
   512 per tab; one whose line left the history is dropped). `Ctrl+Shift+Up/Down`
   puts the previous/next prompt on the first row.
-- **Command status on the tab** (`OSC 133;D`, `P103`): the exit status of the
-  last command of each tab becomes a mark on its label — a green `✓` for zero, a
-  red `✗N` for anything else — and it stays there through the next prompt, so a
-  failure on a background tab is visible without switching to it. `D` without a
-  number says "the command ended" and keeps the previous status.
+- **Command status** (`OSC 133;D`): the exit status of the last command of each
+  tab is recorded and readable (`cmd_status`, the debug socket), and it is what
+  `Ctrl+Shift+Y` and the long-command notice are built on. `D` without a number
+  says "the command ended" and keeps the previous status.
 - **The output is a range** (`P128`/`P129`): `Ctrl+Shift+Y` puts the last
   command's output on `CLIPBOARD` and `PRIMARY`, and `Ctrl+Shift+Alt+O` shows it
   alone in a viewer tab. The range is the last `C` to the `D` that follows it (or
@@ -247,17 +246,20 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   used as it is against a plain dump (escapes we did not choose break its
   search); with no `$PAGER`, our `less -R` gets the ANSI dump and the output's
   colour. The temp file dies with the tab.
-- **A long command notifies** (`shell_notify_secs`, `P130`): a command that ran
-  at least that long (its `C` to its `D`) notifies when it ends, with
-  `exit 0 · 32.0 s` through the same pipeline as `OSC 9`; a fast command means
-  the owner was watching, so speed alone is never news.
+- **A long command notifies** (`shell_notify_secs`, `P130`/`P132`): a command
+  that ran at least that long (its `C` to its `D`) notifies when it ends, with
+  `exit 0 · 32.0 s` and the shade of the exit status, through the same list as
+  every other source; a fast command means the owner was watching, so speed
+  alone is never news. The measurement lives in the emulation, not in the
+  window: the app only hands it the number.
 - **Progress where the owner asked** (`progress_show`, `P131`): `none`, `title`
   (the percentage on the label, the card and the window title) or `bar` (2 px at
   the foot of the tab and of the workspace card, filled to the reported
-  percentage (so a build in a workspace you are not looking at still shows
-  how far it is); full when the program
-  sends no number; the state paints it red (error), yellow (paused) or cyan
-  (indeterminate), and `9;4;0` takes it away).
+  percentage, so a build in a workspace you are not looking at still shows how
+  far it is). The bar has **no state of its own**: it is derived from what the
+  program reports, and only work still in flight has one — a final state takes
+  the bar away and becomes a notification instead (yellow while paused, cyan
+  when the program sends no number, gone on `9;4;0`).
 - **Copy mode** (`Ctrl+Shift+Space`, `P104`): a keyboard cursor over the
   scrollback, for when the mouse is not the tool you want. `hjkl`/arrows move,
   `PgUp`/`PgDn`/`g`/`G`/`Home`/`End` cover the jumps, `v` (or Space, or
@@ -266,15 +268,21 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   last row holds a bar with the absolute line, the size of the selection and the
   keys. It works in the main buffer only (a full-screen app draws its own
   screen), and the selection is cell by cell, the same one the mouse makes.
-- **Notifications** (`OSC 9`, `777;notify`): on the tab in front it is an 8 s
-  toast; on a background tab it is a **badge on the label** that has no timer
-  (a bell flash would be gone before anyone looked) and a `•` on the workspace
-  card; visiting the tab acknowledges it. The window also asks for urgency,
-  and when it is **not in front** the notice also goes to the desktop daemon
-  (`org.freedesktop.Notifications`, D-Bus, silent when there is none).
-  `9;4;state[;%]` (the mintty/ConEmu progress bar) becomes a prefix on the tab
-  label — `50% · `, `! · ` on error, `… · ` without pct — never a toast (a busy
-  TUI repeats it at 1 Hz).
+- **One notification list, every source** (`P132`): the BEL (`bell visual`),
+  `OSC 9`, `777;notify`, `9;4` in a final state and a command that ran too long
+  all enter the **same bounded list** (8 entries, keyed by source and id, so a
+  program updating one thing occupies one entry, not eight; title and body stay
+  apart, fields cleaned and capped). One arrival moves one counter, and
+  **presence decides what it becomes**: on the tab in front it flashes for less
+  than a second; on a background tab it is a **badge that waits for the visit**
+  (a flash would be gone before anyone looked) plus a `•` on the workspace card;
+  the window asks for urgency, and when it is **not in front** the text also
+  goes to the desktop daemon (`org.freedesktop.Notifications`, D-Bus, silent
+  when there is none). The 8 s toast carries the text and the shade (green for
+  information, yellow for a wait, red for an error). `9;4;state[;%]` is a state,
+  never a sentence: it feeds the record the bar is derived from and only speaks
+  when it reaches a final state, so a busy TUI repeating it at 1 Hz says
+  nothing.
 - **App clipboard** (`OSC 52`): a base64 payload from the app lands in the
   system clipboard (CLIPBOARD, or PRIMARY with `p`/`s`) the way the mouse
   selection does; a query answers with an empty payload, because the content

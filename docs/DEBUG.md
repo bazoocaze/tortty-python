@@ -196,13 +196,19 @@ when it opens, the window shows a security warning toast with the socket path.
 - One JSON request per line, one JSON response per line; the same connection
   accepts several requests in a row.
 - `{"cmd": "state"}` — pid, window `xid`, grid, cursor, title, `notifs`
-  (`OSC 9`/`777` in the tab in front) and `notif_pending` (badges waiting for a
+  (arrivals in the tab in front), `last_notif` and `notifs_list` (the tab's
+  notification list with source, id, title, body, label and shade) and
+  `notif_pending` (badges waiting for a
   visit), `view_off`,
   `pin`, `sync`, `scrolled`, `scrollback`, tabs, workspaces, configuration,
   errors, `focus` (class and name of the widget holding the keyboard focus — the
   terminal only receives keys with the focus on the view), and the grid metrics (`advance`, `cell`, `dpi`, `padding`, `font`,
   `font_size`). Note that `title` is the app's `OSC 0/2`, not the window title
   (that one is the label, `WM_NAME`).
+- `{"cmd": "notifications"}` — every tab's notification list, newest first,
+  with `workspace`, `tab`, `front` and the entries (source, id, title, body,
+  label, shade). It is the only way to read the text of a notice after the toast
+  is gone, and the cheapest way to prove an arrival happened at all.
 - `{"cmd": "text", "where": "view", "start": 0, "count": 40}` — `view` is what
   the screen shows (follows `view_off`), `screen` is the live grid (what the
   `SIGUSR1` dump shows) and `history` indexes the scrollback by absolute line,
@@ -280,6 +286,14 @@ name, not to the object.
   same absence: `None` (no progress) and `(1, None)` (progress without a
   number) are different answers, and treating them alike painted the tab solid
   on `9;4;0` (bug 28).
+- An arrival is proven by the **counter and the list**, not by the pixels: the
+  toast queues behind whatever is on screen (the socket's own security warning
+  holds the box for 10 s), so a capture taken too early shows the previous
+  notice, or none. `state.notifs` moves on the arrival; `notifications` says
+  what it was. The first run of the P132 probe sampled 16 s and read "no toast"
+  for three arrivals that were waiting in the queue.
+- The BEL is only a notification with `bell visual`: `audible` beeps and `none`
+  throws it away, so a probe that expects a mark has to set the key.
 - A widget packed with `fill=False` in a box gets its **minimum** width (1 px
   here), not the box's: a proportional bar then paints nothing and the fraction
   looks broken while it is right. `fill=True` (or `set_hexpand`) is part of the

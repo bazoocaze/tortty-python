@@ -4,6 +4,12 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
 (`P<n>`). A limitation already overcome leaves here and goes to `HISTORY.md`
 (through a `BACKLOG` activity).
 
+- The notification list has no panel: the text is read when it arrives (the
+  toast) and afterwards only through the debug socket (`state`, `notifications`).
+  Two notices waiting in the same tab show as one mark, and the older text is
+  not on screen anywhere. Same shape as the Rust, where the list also has no UI;
+  a panel is a feature request, not a defect.
+
 ## Performance (the cost of the path in Python)
 
 - **Throughput of a few MB/s, several times below kitty on the same load** —

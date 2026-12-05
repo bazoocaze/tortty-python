@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 from . import config as config_mod
-from . import debugsock, mouse, pager, state, style
+from . import debugsock, mouse, notify, pager, state, style
 from .gui import Gdk, GdkX11, GLib, Gtk, Pango
 from .term import DEFAULT_TITLE, row_text, sanitize_title
 from .view import TermView, set_debug_log, set_prof
@@ -131,33 +131,26 @@ def _aplica_barra(bar, prog):
 
 
 def _progress_prefix(p):
-    """Prefixo textual do `OSC 9;4` no rótulo da aba (P65), sem cor."""
+    """The `OSC 9;4` prefix in the tab label (P65): no colour, no news.
+
+    Only an in-flight state reaches here (a final one has no bar and no prefix:
+    it is news for the list), so the states are 1 (normal), 3 (indeterminate) and
+    4 (paused, which a percentage may or may not come with).
+    """
     if p is None:
         return ""
     state, pct = p
-    if state == 2:  # erro
-        return "! · "
     if pct is not None:
         return f"{pct}% · "
-    return "… · "  # 3 indeterminado, 4 pausado sem %, 1 sem %
-
-
-def _status_markup(status):
-    """`OSC 133;D` como marca colorida no rótulo da aba (P103), ou ""."""
-    if status is None:
-        return ""
-    if status == 0:
-        return f'<span foreground="{style.TAB_OK_FG}">✓</span> · '
-    # o número só quando cabe: 127, 130 e 137 são os que dizem alguma coisa
-    return f'<span foreground="{style.TAB_ERR_FG}">✗{status}</span> · '
+    return "⏸ · " if state == 4 else "… · "
 
 
 def _progress_markup(p):
-    """O progresso do `OSC 9;4` como markup: a cor do prefixo é do style."""
+    """The `OSC 9;4` progress as markup: the prefix's colour comes from `style`."""
     texto = _progress_prefix(p)
     if not texto:
         return ""
-    cor = style.TAB_ERR_FG if p[0] == 2 else style.CARD_FG
+    cor = style.PROGRESS_BAR_PAUSE if p[0] == 4 else style.CARD_FG
     return f'<span foreground="{cor}">{GLib.markup_escape_text(texto)}</span>'
 
 
@@ -250,12 +243,12 @@ class Workspace:
             on_exit=self.on_view_exit,
             on_title=self.on_view_title,
             on_progress=self.on_view_progress,
-            on_status=self.on_view_status,
             on_context=self.on_view_context,
             on_bell=self.win.on_view_bell,
             on_notify=self.win.on_view_notify,
             shortcuts=self.win.handle_shortcut,
         )
+        v.term.shell_notify_secs = self.win.shell_notify_secs
         self._tab_seq += 1
         v.set_name("tab%d" % self._tab_seq)
         self.views.append(v)
@@ -419,9 +412,7 @@ class Workspace:
         if label is None:
             return
         modo = self.win.progress_show  # P131: where the progress shows
-        prefixo = _status_markup(view.term.cmd_status)
-        if modo == "title":
-            prefixo += _progress_markup(view.term.progress)
+        prefixo = _progress_markup(view.term.progress) if modo == "title" else ""
         label.set_markup(prefixo + GLib.markup_escape_text(self.label_text(view)))
         label.set_tooltip_text(self.label_text(view, progress=True))
         self._progress_bar(view, view.term.progress if modo == "bar" else None)
@@ -448,17 +439,6 @@ class Workspace:
             self.update_card(view)
             if self.win.progress_show == "title":
                 self.win.sync_title(view)
-
-    def on_view_status(self, view, status):
-        """`OSC 133;D`: the status of the tab's last command (P103/P130)."""
-        self.set_tab_label(view)
-        limite = self.win.shell_notify_secs
-        secs = view.term.cmd_secs
-        if not limite or secs is None or secs < limite:
-            return
-        # a long command is one nobody was watching
-        saida = "exit %d" % status if status is not None else "done"
-        self.win.on_view_notify(view, "%s · %.1f s" % (saida, secs))
 
     def on_view_context(self, view, ev):
         """Botão direito na sessão: o menu da janela (P71)."""
@@ -529,13 +509,11 @@ class Workspace:
             cwd = view.term.cwd or view.start_cwd
             # the directory name can carry anything too: same filter as the title
             text = sanitize_title(os.path.basename(cwd or "")) or DEFAULT_TITLE
-        # os prefixos (status P103, progresso P65) só no rótulo da aba e no
-        # tooltip: título da janela, cartão e dump ficam limpos
+        # the progress prefix (P65) belongs to the tab label and the tooltip
+        # only: the window title, the card and the dump stay clean
         if not progress:
             return text
-        st = view.term.cmd_status
-        marca = "" if st is None else ("✓ · " if st == 0 else f"✗{st} · ")
-        return marca + _progress_prefix(view.term.progress) + text
+        return _progress_prefix(view.term.progress) + text
 
     # -- cartão da lateral ---------------------------------------------
     def update_card(self, v=None):
@@ -763,6 +741,7 @@ class TorttyWindow(Gtk.Window):
         self.overlay.add_overlay(self.toast)
         self._toast_timer = 0
         self._toast_queue = []  # (titulo, detalhe, erro, aviso, segs) à espera
+        self._toast_atual = None  # (title, detail) on screen (P132: repeats)
         self._toast_erro = False  # o visível é erro? (clique abre a config)
         self._toast_pad = None  # meia altura da fonte, medida no 1º show
         self.add(self.overlay)
@@ -839,7 +818,19 @@ class TorttyWindow(Gtk.Window):
             "rows": t.rows if t else 0,
             "cursor": [t.cy, t.cx] if t else None,
             "title": t.title if t else "",
-            "notifs": t.notifs if t else 0,  # `OSC 9`/`777` na aba da frente
+            "notifs": t.notifs if t else 0,  # arrivals in the front tab
+            "last_notif": t.last_notification() if t else "",
+            "notifs_list": [
+                {
+                    "source": n.source.value,
+                    "id": n.id,
+                    "title": n.title,
+                    "body": n.body,
+                    "label": n.label(),
+                    "shade": n.shade.value,
+                }
+                for n in (t.notifications.entries if t else [])
+            ],
             "cmd_secs": t.cmd_secs if t else None,  # P130: the last command's C..D
             "notify_secs": self.shell_notify_secs,  # P130: the key that decides
             "progress": list(t.progress) if t and t.progress else None,  # P131
@@ -883,6 +874,35 @@ class TorttyWindow(Gtk.Window):
             return int(GdkX11.X11Window.get_xid(gdkwin)) if gdkwin else 0
         except (AttributeError, TypeError):
             return 0
+
+    def debug_notifications(self):
+        """Every tab's notification list, newest first (P132): the text a mark
+        only points at."""
+        saida = []
+        for n_ws, ws in enumerate(self.workspaces, 1):
+            for n_tab, v in enumerate(ws.views, 1):
+                t = v.term
+                saida.append(
+                    {
+                        "workspace": n_ws,
+                        "tab": n_tab,
+                        "name": v.get_name(),
+                        "front": v is ws.view,
+                        "notifs": t.notifs,
+                        "entries": [
+                            {
+                                "source": e.source.value,
+                                "id": e.id,
+                                "title": e.title,
+                                "body": e.body,
+                                "label": e.label(),
+                                "shade": e.shade.value,
+                            }
+                            for e in t.notifications.entries
+                        ],
+                    }
+                )
+        return saida
 
     def debug_prof(self, on=None):
         """Contadores de custo; `on` liga/desliga a medição em execução."""
@@ -1008,6 +1028,11 @@ class TorttyWindow(Gtk.Window):
         self.bold_as_bright = cfg.bold_as_bright  # P64: negrito como o xterm
         self.letter_spacing = cfg.letter_spacing  # P64: px extra na célula
         self.shell_notify_secs = cfg.shell_notify_secs  # P130: comando longo avisa
+        # P132: the emulation measures; the window hands the number over and
+        # presents the result
+        for ws in getattr(self, "workspaces", []):
+            for v in ws.views:
+                v.term.shell_notify_secs = self.shell_notify_secs
         self.progress_show = cfg.progress_show  # P131: where the progress shows
         # log JSONL de depuração do ?2026: `off` desliga, o CLI vence a config
         log = self._debug_log_cli
@@ -1025,35 +1050,47 @@ class TorttyWindow(Gtk.Window):
         self._toast_pad = None  # a meia altura da fonte mudou: remede no 1º show
 
     def on_view_bell(self, view):
-        """BEL do app (P34): `bell visual` marca a aba, `audible` apita."""
+        """The app's BEL (P34): `bell visual` becomes a notification, `audible` beeps.
+
+        P132: the visual one enters everyone's list -- what decides between a mark
+        and a flash is the arrival, never the source.
+        """
         modo = self.config.bell
         if modo == "audible":
             Gdk.beep()
         elif modo == "visual":
-            for ws in self.workspaces:
-                if view in ws.views:
-                    ws.flash_tab(view)
-                    break
+            view.term.push_notification(notify.Source.BELL)
 
-    def on_view_notify(self, view, text):
-        """`OSC 9`/`777` (P44): a aba da frente mostra, a de trás ganha badge.
+    def on_view_notify(self, view):
+        """One arrival, one decision (P132): presence says mark or echo.
 
-        A urgência vai sempre: quem decide piscar a janela é o WM, e o aviso
-        pode chegar com o terminal atrás de outra janela.
+        The arrival is the counter moving; what it became -- text and shade --
+        is read from the tab's list, so the sender never decides the drawing.
         """
+        notif = view.term.notifications.first()
+        if notif is None:
+            return
         gdkwin = self.get_window()
         if gdkwin is not None:
-            gdkwin.set_urgency_hint(True)
+            gdkwin.set_urgency_hint(True)  # the WM decides whether to blink
         if not self.is_active():
-            self.notify_desktop(text)  # P74: fora da frente, o daemon avisa
+            self.notify_desktop(notif.label())  # P74: behind, the daemon says it
         ws = self.current
-        if ws is not None and view is ws.view:
-            self.show_toast("Notification", text, segundos=NOTIF_TOAST_S)
-            return
-        for w in self.workspaces:
-            if view in w.views:
-                w.mark_notif(view)  # badge: fica até a visita
-                break
+        olhando = ws is not None and view is ws.view and self.is_active()
+        if olhando:
+            ws.flash_tab(view)  # echo: somebody is watching, so it flashes
+        else:
+            for w in self.workspaces:
+                if view in w.views:
+                    w.mark_notif(view)  # mark: stays until the visit
+                    break
+        self.show_toast(
+            notif.source.value,
+            notif.label(),
+            erro=notif.shade is notify.Shade.ERR,
+            aviso=notif.shade is notify.Shade.WARN,
+            segundos=NOTIF_TOAST_S,
+        )
 
     def notify_desktop(self, texto):
         """`OSC 9`/`777` no daemon de notificação (P74); sem ele, silêncio.
@@ -1083,7 +1120,16 @@ class TorttyWindow(Gtk.Window):
             pass  # sem barramento de sessão ou sem daemon: só a janela piscou
 
     def show_toast(self, titulo, detalhe="", erro=False, aviso=False, segundos=None):
-        """Aviso flutuante na base da janela, como no Android."""
+        """A notice floating at the bottom of the window, as on Android.
+
+        A repeat of what is already on screen or waiting says nothing new: it
+        must not restart the clock, or a program that repeats itself pins the box
+        there (P132, the same rule as the Rust's `toast_for`).
+        """
+        if (titulo, detalhe) == self._toast_atual or any(
+            (t, d) == (titulo, detalhe) for t, d, *_ in self._toast_queue
+        ):
+            return
         if segundos is None:
             segundos = 3 if not (erro or aviso) else 10
         if self.toast.get_reveal_child():  # um visível: entra na fila
@@ -1096,6 +1142,7 @@ class TorttyWindow(Gtk.Window):
             lay = self.toast_titulo.create_pango_layout("Xg")
             self._toast_pad = max(1, round(lay.get_pixel_size()[1] / 2))
             self.toast_corpo.set_border_width(self._toast_pad)
+        self._toast_atual = (titulo, detalhe)
         self.toast_titulo.set_text(titulo)
         self.toast_detalhe.set_text(detalhe)
         if detalhe:
@@ -1135,6 +1182,7 @@ class TorttyWindow(Gtk.Window):
         if self._toast_queue:
             self._show_toast(*self._toast_queue.pop(0))
         else:
+            self._toast_atual = None
             self.toast.set_reveal_child(False)
 
     def _on_toast_click(self, _w, _ev):
