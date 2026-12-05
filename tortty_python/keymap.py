@@ -22,9 +22,9 @@ ACTIONS = {
     "next_prompt": None,
     "search": None,
     "copy_mode": None,
-    "view_scrollback": None,  # P127: o histórico congelado num pager
-    "copy_output": None,  # P128: a saída do último comando no clipboard
-    "view_output": None,  # P129: só ela, num pager
+    "view_scrollback": None,  # P127: the frozen history in a pager
+    "copy_output": None,  # P128: the last command's output on the clipboard
+    "view_output": None,  # P129: only that, in a pager
     "open_config": None,
     "scroll_page_up": None,
     "scroll_page_down": None,

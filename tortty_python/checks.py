@@ -722,12 +722,12 @@ def sixel_decoded():
 
 
 def progress_show():
-    """P131: `none`/`title`/`bar`, com a barra no CSS e `bar` no padrão."""
+    """P131: `none`/`title`/`bar`, with the bar in the CSS and `bar` by default."""
     from . import config, style
 
     assert config.PROGRESS_SHOW == ("none", "title", "bar")
     padrao = config.load(os.path.join(tempfile.mkdtemp(), "nao-existe.conf"))
-    assert padrao.progress_show == "bar", padrao.progress_show  # o padrão do Rust
+    assert padrao.progress_show == "bar", padrao.progress_show  # the Rust default
     d = tempfile.mkdtemp()
     p = os.path.join(d, "t.conf")
     for texto in ("none", "title", "bar"):
@@ -736,45 +736,46 @@ def progress_show():
         assert config.load(p).progress_show == texto
     with open(p, "w") as f:
         f.write("progress_show banner\n")
-    assert not config.load(p).ok  # valor fora da lista é erro de linha
-    # a barra existe no CSS e sai dos tokens (sem hex solto); o erro é a
-    # variante da mesma regra, e o `frac` é do widget (Gtk.ProgressBar), não do CSS
+    assert not config.load(p).ok  # a value outside the list is a line error
+    # the bar exists in the CSS and comes from the tokens (no loose hex); the
+    # error is a variant of the same rule and `frac` belongs to the widget
     css = style.css({})
-    assert "progressbar progress" in css and "progressbar.prog-err" in css
+    assert ".progbar progress" in css and ".progbar.prog-err progress" in css
     assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_ERR in css
 
 
 def progress_ink():
-    """P131: a barra diz quanto e de que estado — nunca só que há progresso.
+    """P131: the bar says how much and of which state, never just that there is.
 
-    O caso que faltou: None (sem progresso) e (1, None) (progresso sem número)
-    são coisas diferentes — o primeiro apaga a barra, o segundo a enche. A
-    primeira versão tratou os dois como "sem número" e a aba inteira ficava
-    pintada depois de um `9;4;0` (bug 28).
+    The case that was missing: None (no progress) and (1, None) (progress with
+    no number) are different answers — the first clears the bar, the second
+    fills it. The first version read both as "no number", so a `9;4;0` left the
+    whole tab painted (bug 28).
     """
     from . import style
 
     assert style.progress_ink(None) == ("prog-ok", 0.0)
-    assert style.progress_ink((0, 50)) == ("prog-ok", 0.0)  # `0` tira a barra
+    assert style.progress_ink((0, 50)) == ("prog-ok", 0.0)  # `0` takes the bar away
     assert style.progress_ink((1, 30)) == ("prog-ok", 0.3)
-    assert style.progress_ink((1, None)) == ("prog-ok", 1.0)  # sem número: cheia
+    assert style.progress_ink((1, None)) == ("prog-ok", 1.0)  # no number: full
     assert style.progress_ink((2, 50)) == ("prog-err", 0.5)
-    assert style.progress_ink((4, None)) == ("prog-pause", 1.0)  # pausado, amarelo
-    assert style.progress_ink((3, 25)) == ("prog-indet", 0.25)  # indeterminado
-    assert style.progress_ink((1, 250)) == ("prog-ok", 1.0)  # fora da faixa: preso
+    assert style.progress_ink((4, None)) == ("prog-pause", 1.0)  # paused, yellow
+    assert style.progress_ink((3, 25)) == ("prog-indet", 0.25)  # indeterminate
+    assert style.progress_ink((1, 250)) == ("prog-ok", 1.0)  # out of range: clamped
     assert style.progress_ink((1, -5)) == ("prog-ok", 0.0)
-    # e cada classe dessas tem de existir no CSS gerado
+    # and each of those classes has to exist in the generated CSS (the same one
+    # serves the tab's bar and the card's)
     css = style.css()
     for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
-        assert "progressbar.%s progress" % cls in css, cls
+        assert ".progbar.%s progress" % cls in css, cls
 
 
 def shell_notify():
-    """P130: o `C`..`D` mede o comando, e a chave decide se ele avisa."""
+    """P130: the `C`..`D` measures the command; the key decides the notice."""
     from . import config
 
     ok = config.load(os.path.join(tempfile.mkdtemp(), "nao-existe.conf"))
-    assert ok.shell_notify_secs == 10  # o padrão do Rust
+    assert ok.shell_notify_secs == 10  # the Rust default
     d = tempfile.mkdtemp()
     p = os.path.join(d, "t.conf")
     for texto, esperado in (("none", 0), ("off", 0), ("0", 0), ("45", 45)):
@@ -783,8 +784,8 @@ def shell_notify():
         assert config.load(p).shell_notify_secs == esperado, texto
     with open(p, "w") as f:
         f.write("shell_notify_secs abc\n")
-    assert not config.load(p).ok  # não é número, não é none/off
-    # o relógio: 0,4 s não conta como longo, 32 s sim
+    assert not config.load(p).ok  # not a number and not none/off
+    # the clock: 0.4 s is not long, 32 s is
     t = Term(cols=20, rows=6)
     t.now_ms = 1000
     t.feed("\x1b]133;C\x1b\\")
@@ -797,7 +798,7 @@ def shell_notify():
     t.feed("\x1b]133;D;1\x1b\\")
     assert abs(t.cmd_secs - 32.0) < 1e-6, t.cmd_secs
     assert t.cmd_status == 1
-    # um `D` sem `C` não inventa duração
+    # a `D` with no `C` invents no duration
     t2 = Term(cols=20, rows=6)
     t2.now_ms = 9000
     t2.feed("\x1b]133;D;0\x1b\\")
@@ -805,50 +806,50 @@ def shell_notify():
 
 
 def output_clipboard():
-    """P128: a saída do último comando é o range que as marcas nomeiam."""
+    """P128: the last command's output is the range the marks name."""
     from .keymap import Bindings, check_map
 
     assert check_map("ctrl+shift+y copy_output") is None
     assert Bindings().get("y", ["ctrl", "shift"]) == ("copy_output", None)
     t = Term(cols=20, rows=6)
-    assert t.output_text() is None  # sem marcas, nada a nomear
-    t.feed("\x1b]133;A\x1b\\$ eco\r\n")  # prompt
-    t.feed("\x1b]133;C\x1b\\")  # o comando começou a escrever aqui
-    t.feed("linha 1\r\nlinha 2\r\n")
-    # ainda rodando: sem `D`, o fim é a última linha viva
-    assert t.output_text() == "linha 1\nlinha 2"
+    assert t.output_text() is None  # no marks, nothing to name
+    t.feed("\x1b]133;A\x1b\\$ echo\r\n")  # prompt
+    t.feed("\x1b]133;C\x1b\\")  # the command started writing here
+    t.feed("line 1\r\nline 2\r\n")
+    # still running: with no `D` the end is the last live line
+    assert t.output_text() == "line 1\nline 2"
     t.feed("\x1b]133;D;0\x1b\\")
     assert t.output_span() is not None
-    assert t.output_text() == "linha 1\nlinha 2"
+    assert t.output_text() == "line 1\nline 2"
     assert t.cmd_status == 0
-    # um `D` sem saída nenhuma não inventa texto
+    # a `D` with no output at all invents no text
     t.feed("\x1b]133;C\x1b\\\x1b]133;D;0\x1b\\")
     assert t.output_text() == ""
 
 
 def output_viewer():
-    """P129: o dump do range leva a cor, e só as linhas da saída."""
+    """P129: the range's dump carries the colour, and only the output lines."""
     from .keymap import Bindings, check_map
 
     assert check_map("ctrl+shift+alt+o view_output") is None
     assert Bindings().get("o", ["ctrl", "shift", "alt"]) == ("view_output", None)
     t = Term(cols=20, rows=6)
     t.feed("\x1b]133;A\x1b\\prompt\r\n")
-    t.feed("\x1b]133;C\x1b\\\x1b[31mvermelho\x1b[0m\r\n")  # saída com cor
+    t.feed("\x1b]133;C\x1b\\\x1b[31mred\x1b[0m\r\n")  # output with colour
     t.feed("\x1b]133;D;0\x1b\\")
     span = t.output_span()
     assert span is not None
     dump = t.dump_span(*span)
-    assert ";31;" in dump and "vermelho" in dump  # a cor da saída fica
-    assert "prompt" not in dump  # a linha do prompt não entra
-    # o range inteiro da aba é o próprio snapshot, sem a volta do cursor
+    assert ";31;" in dump and "red" in dump  # the output colour stays
+    assert "prompt" not in dump  # the prompt line does not enter
+    # the tab's whole range is the snapshot itself, without the cursor return
     whole = t.dump_span(t.abs_base(), t.scrolled + t.rows - 1)
     assert whole == t.snapshot().replace("\x1b[%d;%dH" % (t.cy + 1, t.cx + 1), "")
-    assert t.dump_span(5, 4) == ""  # faixa vazia não vira lixo
+    assert t.dump_span(5, 4) == ""  # an empty range is not litter
 
 
 def viewer_pager():
-    """P127: `$PAGER` num dump cru, o nosso `less -R` no que leva cor."""
+    """P127: `$PAGER` on a plain dump, our own `less -R` on what carries colour."""
     from . import pager
 
     assert pager.command({"PAGER": "most"}) == ("most", False)
@@ -858,12 +859,12 @@ def viewer_pager():
 
     assert check_map("ctrl+shift+o view_scrollback") is None
     assert Bindings().get("o", ["ctrl", "shift"]) == ("view_scrollback", None)
-    # o dump cru não leva escape; o snapshot leva (é o que a cor exige)
+    # the plain dump carries no escape; the snapshot does (that is the colour)
     t = Term(cols=10, rows=3)
     t.feed("\x1b[31mred\x1b[0m\r\n")
     plain = t.all_text(rows=t.scrollback + t.grid)
     assert "\x1b" not in plain and "red" in plain
-    assert ";31;" in t.snapshot()  # o SGR só vai no dump que leva cor
+    assert ";31;" in t.snapshot()  # the SGR only goes in the coloured dump
 
 
 def xtgettcap():

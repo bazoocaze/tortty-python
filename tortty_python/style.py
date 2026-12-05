@@ -26,10 +26,10 @@ TAB_SEP = "#333333"  # linha de 1 px entre as abas
 # are light enough to keep 4.5:1 on all four (the darker green/red would not).
 TAB_OK_FG = "#8adfa6"  # the command exited 0
 TAB_ERR_FG = "#ffb8b8"  # the command exited non-zero
-PROGRESS_BAR = "#4c9e67"  # barra do progresso (`progress_show = bar`, P131)
-PROGRESS_BAR_ERR = "#ffb8b8"  # a mesma barra quando o programa reporta erro
-PROGRESS_BAR_PAUSE = "#ffd479"  # estado 4: o programa se declarou pausado
-PROGRESS_BAR_INDET = "#7fd7ee"  # estado 3: indeterminado (sem número)
+PROGRESS_BAR = "#4c9e67"  # the progress bar (`progress_show = bar`, P131)
+PROGRESS_BAR_ERR = "#ffb8b8"  # the same bar when the program reports an error
+PROGRESS_BAR_PAUSE = "#ffd479"  # state 4: the program declared itself paused
+PROGRESS_BAR_INDET = "#7fd7ee"  # state 3: indeterminate (no number)
 TOAST_BG = "#1f4d2e"  # fundo do toast de aviso (mesmo verde do cartão ativo)
 TOAST_FG = "#ffffff"  # título do toast
 TOAST_DETAIL_FG = "#dddddd"  # segunda linha do toast
@@ -66,14 +66,14 @@ notebook > header > tabs > tab:checked { background-color: %(TAB_ACTIVE_BG)s; }
 .bell { background-color: %(BELL_BG)s; background-image: none; }
 /* aviso esperando visita (`OSC 9`/`777`): sem timer, cores do próprio rótulo */
 #tablabel.notif { background-color: %(NOTIF_BG)s; background-image: none; }
-/* `progress_show = bar`: 2 px no pé da aba, sem texto no rótulo (P131) */
-#tablabel progressbar { min-height: 2px; min-width: 0; margin: 0; padding: 0; }
-#tablabel progressbar trough { min-height: 2px; padding: 0; border: none; background-color: transparent; }
-#tablabel progressbar progress { min-height: 2px; padding: 0; border: none; background-color: %(PROGRESS_BAR)s; }
-#tablabel progressbar.prog-ok progress { background-color: %(PROGRESS_BAR)s; }
-#tablabel progressbar.prog-err progress { background-color: %(PROGRESS_BAR_ERR)s; }
-#tablabel progressbar.prog-pause progress { background-color: %(PROGRESS_BAR_PAUSE)s; }
-#tablabel progressbar.prog-indet progress { background-color: %(PROGRESS_BAR_INDET)s; }
+/* `progress_show = bar`: 2 px on the tab and the card, no text on the label (P131) */
+.progbar { min-height: 2px; min-width: 0; margin: 0; padding: 0; }
+.progbar trough { min-height: 2px; padding: 0; border: none; background-color: transparent; }
+.progbar progress { min-height: 2px; padding: 0; border: none; background-color: %(PROGRESS_BAR)s; }
+.progbar.prog-ok progress { background-color: %(PROGRESS_BAR)s; }
+.progbar.prog-err progress { background-color: %(PROGRESS_BAR_ERR)s; }
+.progbar.prog-pause progress { background-color: %(PROGRESS_BAR_PAUSE)s; }
+.progbar.prog-indet progress { background-color: %(PROGRESS_BAR_INDET)s; }
 #toast {
   background-color: %(TOAST_BG)s; color: %(TOAST_FG)s; border-radius: 14px;
   border: 1px solid %(TOAST_ACCENT)s;
@@ -147,8 +147,8 @@ def contrast(fg, bg):
 
 
 def progress_ink(prog):
-    """A barra do progresso: (classe CSS, fração), pelo estado de `OSC 9;4`."""
-    if not prog or prog[0] == 0:  # sem progresso, e `0` manda tirar a barra
+    """The progress bar: (CSS class, fraction), from the `OSC 9;4` state."""
+    if not prog or prog[0] == 0:  # no progress, and `0` says to take it away
         return "prog-ok", 0.0
     estado, pct = prog
     classe = {2: "prog-err", 3: "prog-indet", 4: "prog-pause"}.get(estado, "prog-ok")

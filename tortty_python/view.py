@@ -548,7 +548,7 @@ class TermView(Gtk.DrawingArea):
         # (aí o clamp devolve o vivo) tira ele de lá.
         scrolled_before = self.term.scrolled
         was_sync = self.term.sync_output
-        self.term.now_ms = int(time.monotonic() * 1000)  # P130: o relógio do C..D
+        self.term.now_ms = int(time.monotonic() * 1000)  # P130: the C..D clock
         self.term.feed(self.decoder.decode(data))
         if self.term.sync_output != was_sync:
             ev = {
@@ -2170,7 +2170,7 @@ class TermView(Gtk.DrawingArea):
         return text
 
     def set_clipboard(self, text):
-        """Põe `text` no clipboard e no PRIMARY — é o que a cópia da saída faz (P128)."""
+        """Puts `text` on the clipboard and on PRIMARY: what copying the output does (P128)."""
         for sel in (Gdk.SELECTION_CLIPBOARD, Gdk.SELECTION_PRIMARY):
             cb = Gtk.Clipboard.get(sel)
             cb.set_text(text, -1)

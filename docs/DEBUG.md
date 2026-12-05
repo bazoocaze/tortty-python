@@ -280,6 +280,18 @@ name, not to the object.
   same absence: `None` (no progress) and `(1, None)` (progress without a
   number) are different answers, and treating them alike painted the tab solid
   on `9;4;0` (bug 28).
+- A widget packed with `fill=False` in a box gets its **minimum** width (1 px
+  here), not the box's: a proportional bar then paints nothing and the fraction
+  looks broken while it is right. `fill=True` (or `set_hexpand`) is part of the
+  fix; the instrument is `get_allocated_width()`.
+- A probe of the **card** needs two workspaces: with a single one the sidebar
+  hides, so the card exists (built, visible flag set) but is 1 px wide and
+  unmapped — a capture then shows only the tab bar and it is easy to measure the
+  wrong widget.
+- The socket `keys` verb synthesises the event on the window, so it does **not**
+  reach a `Gtk.Entry` (the card rename, a search field): focus lands there and no
+  typed key arrives. Use it for the terminal and the keymap, not for typing into
+  a widget.
 - **A venv on uv's CPython cannot see Debian's `gi`**: `include-system-site-packages`
   adds the site-packages of the venv's *own* base prefix, and uv's managed python
   has its own; `/usr/lib/python3/dist-packages` is outside it. `pipx install

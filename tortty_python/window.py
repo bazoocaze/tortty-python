@@ -109,6 +109,27 @@ def _widget_name(w):
     return f"{cls}#{nome}" if nome else cls
 
 
+def _progress_widget():
+    """The progress bar: 2 px, no text, born empty (P131)."""
+    bar = Gtk.ProgressBar()
+    bar.set_show_text(False)
+    bar.set_fraction(0.0)
+    bar.get_style_context().add_class("progbar")
+    return bar
+
+
+def _aplica_barra(bar, prog):
+    """Paints the bar: the state's class and the fraction, both from `style`."""
+    if bar is None:
+        return
+    classe, frac = style.progress_ink(prog)
+    bar.set_fraction(frac)
+    ctx = bar.get_style_context()
+    for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
+        ctx.remove_class(cls)
+    ctx.add_class(classe)
+
+
 def _progress_prefix(p):
     """Prefixo textual do `OSC 9;4` no rótulo da aba (P65), sem cor."""
     if p is None:
@@ -175,6 +196,16 @@ class Workspace:
         vbox.set_border_width(6)
         vbox.pack_start(self.name_label, False, True, 0)  # fill: truncar no 170
         vbox.pack_start(self.info_label, False, True, 0)
+        # the progress bar at the foot of the card (P131): the tab shows the
+        # front tab's, the card its own workspace's — what betrays a long build
+        # in the workspace you are not looking at
+        self.card_prog = _progress_widget()
+        self.card_prog.set_margin_start(6)
+        self.card_prog.set_margin_end(6)
+        caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        caixa.pack_start(vbox, False, False, 0)
+        caixa.pack_start(self.card_prog, False, True, 0)
+        self.card_box = vbox  # where renaming swaps the label for the Entry
         self.card = Gtk.EventBox()
         # o EventBox é transparente no CSS: quem pinta o fundo é a ListBoxRow,
         # senão o cartão cobre o :selected do tema
@@ -183,7 +214,7 @@ class Workspace:
         # e não chega nenhum clique
         self.card.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.card.connect("button-press-event", self.on_card_click)
-        self.card.add(vbox)
+        self.card.add(caixa)
         self.row = Gtk.ListBoxRow()
         self.row.add(self.card)
         self.update_card()
@@ -242,20 +273,18 @@ class Workspace:
             | Gdk.EventMask.SCROLL_MASK
             | Gdk.EventMask.SMOOTH_SCROLL_MASK
         )
-        # a barra do progresso (P131) mora no pé da aba e nasce vazia: reservar os
-        # 2 px sempre evita a barra de abas crescer quando o programa reporta
-        bar = Gtk.ProgressBar()
-        bar.set_show_text(False)
-        bar.set_fraction(0.0)
-        bar.set_valign(Gtk.Align.END)
+        # the progress bar (P131) lives at the foot of the tab and is born empty:
+        # reserving the 2 px always keeps the tab bar from growing when a program
+        # reports
+        bar = _progress_widget()
         pilha = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         pilha.pack_start(label, False, False, 0)
-        pilha.pack_start(bar, False, False, 0)
+        pilha.pack_start(bar, False, True, 0)
         box.add(pilha)
         box.connect("button-press-event", self.on_tab_click, v)
         box.connect("scroll-event", self.on_tab_scroll, v)
         v.tab_label = label  # atualizado no on_view_title
-        v.tab_prog = bar  # a barra do `progress_show = bar` (P131)
+        v.tab_prog = bar  # the `progress_show = bar` bar (P131)
         v.tab_box = box  # o EventBox da aba: alvo do bell e do badge (P34/P44)
         self.notebook.append_page(v, box)
         self.notebook.set_tab_reorderable(v, True)
@@ -278,7 +307,7 @@ class Workspace:
         tmp = getattr(view, "viewer_temp", None)
         if tmp:
             try:
-                os.unlink(tmp)  # o dump do visualizador morre com a aba (P127)
+                os.unlink(tmp)  # the viewer's dump dies with the tab (P127)
             except OSError:
                 pass
             view.viewer_temp = None
@@ -389,7 +418,7 @@ class Workspace:
         label = label if label is not None else getattr(view, "tab_label", None)
         if label is None:
             return
-        modo = self.win.progress_show  # P131: onde o progresso aparece
+        modo = self.win.progress_show  # P131: where the progress shows
         prefixo = _status_markup(view.term.cmd_status)
         if modo == "title":
             prefixo += _progress_markup(view.term.progress)
@@ -398,21 +427,13 @@ class Workspace:
         self._progress_bar(view, view.term.progress if modo == "bar" else None)
 
     def _progress_bar(self, view, prog):
-        """`progress_show = bar`: `width * frac` no pé da aba (P131).
+        """`progress_show = bar`: the tab's bar (P131).
 
-        `prog` None é *sem progresso* (a barra some), não "progresso sem
-        número" (que é a barra cheia) — a confusão dos dois pintou a aba
-        inteira depois de um `9;4;0` (bug 28).
+        `prog` None is *no progress* (the bar goes away), not "progress without
+        a number" (which is the full bar) — reading the two as one painted the
+        whole tab after a `9;4;0` (bug 28).
         """
-        bar = getattr(view, "tab_prog", None)
-        if bar is None:
-            return
-        classe, frac = style.progress_ink(prog)
-        bar.set_fraction(frac)
-        ctx = bar.get_style_context()
-        for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
-            ctx.remove_class(cls)
-        ctx.add_class(classe)
+        _aplica_barra(getattr(view, "tab_prog", None), prog)
 
     def on_view_title(self, view, title):
         self.set_tab_label(view)
@@ -421,21 +442,21 @@ class Workspace:
             self.win.sync_title()
 
     def on_view_progress(self, view, progress):
-        """`OSC 9;4`: o progresso entra no rótulo da aba (P65/P131)."""
+        """`OSC 9;4`: the progress enters the tab label (P65/P131)."""
         self.set_tab_label(view)
-        if self.win.progress_show == "title":
+        if view is self.view:  # the card shows the front tab's progress
             self.update_card(view)
-            if view is self.view:
+            if self.win.progress_show == "title":
                 self.win.sync_title(view)
 
     def on_view_status(self, view, status):
-        """`OSC 133;D`: o status do último comando da aba (P103/P130)."""
+        """`OSC 133;D`: the status of the tab's last command (P103/P130)."""
         self.set_tab_label(view)
         limite = self.win.shell_notify_secs
         secs = view.term.cmd_secs
         if not limite or secs is None or secs < limite:
             return
-        # comando longo é comando que ninguém estava olhando
+        # a long command is one nobody was watching
         saida = "exit %d" % status if status is not None else "done"
         self.win.on_view_notify(view, "%s · %.1f s" % (saida, secs))
 
@@ -541,6 +562,8 @@ class Workspace:
         self.name_label.set_markup(line1)
         self.info_label.set_markup(_card_info(line2))
         self.card.set_tooltip_text(tip)
+        barra = self.win.progress_show == "bar"
+        _aplica_barra(self.card_prog, v.term.progress if barra and v is not None else None)
 
     def on_card_click(self, widget, ev):
         if ev.button == 3:  # P71: menu no cartão da sidebar
@@ -558,7 +581,7 @@ class Workspace:
 
     def start_rename(self):
         """Duplo clique no cartão: edita o nome no lugar."""
-        box = self.card.get_child()
+        box = self.card_box
         entry = Gtk.Entry()
         entry.set_width_chars(6)  # mínimo, não largura: ver P14
         entry.set_text(self.name)
@@ -817,8 +840,8 @@ class TorttyWindow(Gtk.Window):
             "cursor": [t.cy, t.cx] if t else None,
             "title": t.title if t else "",
             "notifs": t.notifs if t else 0,  # `OSC 9`/`777` na aba da frente
-            "cmd_secs": t.cmd_secs if t else None,  # P130: o C..D do último comando
-            "notify_secs": self.shell_notify_secs,  # P130: a chave que decide
+            "cmd_secs": t.cmd_secs if t else None,  # P130: the last command's C..D
+            "notify_secs": self.shell_notify_secs,  # P130: the key that decides
             "progress": list(t.progress) if t and t.progress else None,  # P131
             "notif_pending": len(self.current._notif) if self.current else 0,
             "view_off": v.view_off if v is not None else 0,
@@ -985,7 +1008,7 @@ class TorttyWindow(Gtk.Window):
         self.bold_as_bright = cfg.bold_as_bright  # P64: negrito como o xterm
         self.letter_spacing = cfg.letter_spacing  # P64: px extra na célula
         self.shell_notify_secs = cfg.shell_notify_secs  # P130: comando longo avisa
-        self.progress_show = cfg.progress_show  # P131: onde o progresso aparece
+        self.progress_show = cfg.progress_show  # P131: where the progress shows
         # log JSONL de depuração do ?2026: `off` desliga, o CLI vence a config
         log = self._debug_log_cli
         set_debug_log(config_mod.debug_log_path(log if log is not None else cfg.debug_log))
@@ -1138,14 +1161,14 @@ class TorttyWindow(Gtk.Window):
         ws.new_tab(cmd="vim %s" % shlex.quote(conf))
 
     def view_scrollback(self):
-        """O histórico inteiro congelado num pager (`view_scrollback`, P127)."""
+        """The whole frozen history in a pager (`view_scrollback`, P127)."""
         v = self.view
         if v is None:
             return False
         t = v.term
         _cmd, cores = pager.command()
         if cores:
-            data = t.snapshot()  # ANSI: o nosso `less -R` lê a cor
+            data = t.snapshot()  # ANSI: our own `less -R` reads the colour
         else:
             data = t.all_text(rows=t.scrollback + t.grid)  # pager alheio: texto
         if not data.endswith("\n"):
@@ -1153,7 +1176,7 @@ class TorttyWindow(Gtk.Window):
         return self.open_viewer(data, "Scrollback viewer")
 
     def copy_output(self):
-        """A saída do último comando no clipboard (`copy_output`, P128/B78)."""
+        """The last command's output on the clipboard (`copy_output`, P128/B78)."""
         v = self.view
         txt = None if v is None else v.term.output_text()
         if txt is None:
@@ -1164,12 +1187,12 @@ class TorttyWindow(Gtk.Window):
             )
             return False
         if not txt:
-            return False  # o comando não escreveu nada: não há o que pôr
+            return False  # the command wrote nothing: nothing to put
         v.set_clipboard(txt)
         return True
 
     def view_output(self):
-        """Só a saída do último comando, num pager (`view_output`, P129/B79)."""
+        """Only the last command's output, in a pager (`view_output`, P129/B79)."""
         v = self.view
         if v is None:
             return False
@@ -1186,7 +1209,7 @@ class TorttyWindow(Gtk.Window):
         return self.open_viewer((data or "") + "\n", "Output viewer")
 
     def open_viewer(self, data, titulo):
-        """O dump num arquivo temporário e o pager nele, em aba nova (P127/B81)."""
+        """The dump in a temp file and the pager on it, in a new tab (P127/B81)."""
         ws = self.current
         if ws is None or not data:
             return False
@@ -1199,8 +1222,8 @@ class TorttyWindow(Gtk.Window):
             self.show_toast(titulo, "no temp file: %s" % exc, erro=True)
             return False
         v = ws.new_tab(cmd="%s %s" % (cmd, shlex.quote(path)))
-        v.viewer_temp = path  # morre com a aba
-        # as teclas agora são do pager: o toast é o que diz o que é esta aba
+        v.viewer_temp = path  # dies with the tab
+        # the keys belong to the pager now: the toast says what this tab is
         self.show_toast(titulo)
         return True
 
@@ -1440,11 +1463,11 @@ class TorttyWindow(Gtk.Window):
                 ws.start_rename()
         elif acao == "open_config":
             self.open_config()
-        elif acao == "view_scrollback":  # P127: o histórico no pager
+        elif acao == "view_scrollback":  # P127: the history in the pager
             return self.view_scrollback()
-        elif acao == "copy_output":  # P128: a saída do último comando
+        elif acao == "copy_output":  # P128: the last command's output
             return self.copy_output()
-        elif acao == "view_output":  # P129: só ela, num pager
+        elif acao == "view_output":  # P129: only that, in a pager
             return self.view_output()
         elif acao == "search":
             return bool(v is not None and v.start_search())

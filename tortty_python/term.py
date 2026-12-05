@@ -299,7 +299,7 @@ def find_hits(term, query, limit=HITS_MAX):
 
 
 def _all_rows(term):
-    """(rows, wrapped, chrome, alt): o histórico mais a tela viva, em ordem."""
+    """(rows, wrapped, chrome, alt): the history plus the live screen, in order."""
     alt = term.alt_grid is not None
     if alt:
         # in alt screen the snapshot is of the saved main buffer, and its cursor
@@ -554,10 +554,10 @@ class Term:
         # `OSC 133;D[;n]`: the exit status of the last command in this tab, or
         # None while the shell never said (P103). The window shows it on the tab.
         self.cmd_status = None
-        # P130: o host alimenta o relógio (`now_ms`) e o `C`..`D` mede a espera
+        # P130: the host feeds the clock (`now_ms`) and the `C`..`D` measures the wait
         self.now_ms = 0
-        self.cmd_t0 = None  # quando o `C` chegou
-        self.cmd_secs = None  # quanto o último comando levou, em segundos
+        self.cmd_t0 = None  # when the `C` arrived
+        self.cmd_secs = None  # how long the last command took, in seconds
         self.abs_gen = 0
         # `CSI 3J` wipes the history: whoever is scrolling has to know (B20)
         self.hist_gen = 0
@@ -2125,7 +2125,7 @@ class Term:
             if status is not None:
                 self.cmd_status = status
         if kind == "C":
-            self.cmd_t0 = self.now_ms  # o relógio do comando começa aqui (P130)
+            self.cmd_t0 = self.now_ms  # the command's clock starts here (P130)
         elif kind == "D" and self.cmd_t0 is not None:
             self.cmd_secs = max(0, (self.now_ms - self.cmd_t0) / 1000)
             self.cmd_t0 = None
@@ -2145,10 +2145,11 @@ class Term:
             del self.marks[0]
 
     def output_span(self):
-        """Linhas absolutas da saída do último comando: do `C` ao `D` (P128).
+        """Absolute lines of the last command's output: the `C` to the `D` (P128).
 
-        Sem `D` (o comando ainda roda) o fim é a última linha viva, como no Rust:
-        a saída existe mesmo antes do fim. Sem `C`, não há saída a nomear.
+        With no `D` (the command still runs) the end is the last live line, as in
+        the Rust: the output exists even before the end. With no `C` there is no
+        output to name.
         """
         self._marks_prune()
         start = None
@@ -2160,14 +2161,14 @@ class Term:
             return None
         end = next((m.line for m in self.marks if m.kind == "D" and m.line >= start), None)
         if end is None:
-            end = self.scrolled + self.rows  # o comando ainda está rodando
+            end = self.scrolled + self.rows  # the command is still running
         return start, end - 1
 
     def output_text(self):
-        """Texto da saída do último comando (P128), pelo caminho da seleção.
+        """The last command's output text (P128), by the selection's own road.
 
-        Faixa vazia (`C` e `D` na mesma linha) é `""`, não `None`: o comando
-        rodou e não escreveu nada, o que é diferente de não haver marcas.
+        An empty range (`C` and `D` on the same line) is `""`, not `None`: the
+        command ran and wrote nothing, which is not the same as having no marks.
         """
         span = self.output_span()
         if span is None:
@@ -2177,7 +2178,7 @@ class Term:
             return ""
         rows = [self.abs_row(line) for line in range(first, last + 1)]
         if any(r is None for r in rows):
-            return None  # parte da saída caiu do histórico: não vem pela metade
+            return None  # part of the output left the history: not delivered by halves
         txt = self._span_text(rows, (0, 0), (len(rows) - 1, self.cols))
         return txt.rstrip("\n")
 
@@ -2324,11 +2325,11 @@ class Term:
         return snapshot(self)
 
     def abs_base(self):
-        """Linha absoluta da primeira fileira do histórico (a de `scrollback[0]`)."""
+        """Absolute line of the history's first row (the one in `scrollback[0]`)."""
         return self.scrolled - len(self.scrollback)
 
     def dump_span(self, first, last):
-        """ANSI das linhas absolutas `first`..`last` — a saída com cor (P129)."""
+        """ANSI of the absolute lines `first`..`last`: the output with colour (P129)."""
         rows, wrapped, chrome, _alt = _all_rows(self)
         base = self.abs_base()
         a = max(0, first - base)

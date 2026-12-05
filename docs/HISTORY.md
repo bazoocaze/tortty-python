@@ -977,9 +977,9 @@ no time, so the host feeds `now_ms` before each feed and the core measures;
 
 Rust parity (`progress_show`, default `bar`): `none` draws nothing, `title`
 puts the percentage on the label, the card and the window title, `bar` paints
-2 px at the foot of the tab, filled to the reported percentage (full when the
-program gives no number). Live: 30% gives 48 px and 80% gives 128 px of a
-160-px tab. Bug 27 is the first attempt.
+2 px at the foot of the tab and of each workspace card, filled to the reported
+percentage (full when the program gives no number). Live: in a 158-px card,
+30% gives 46 px and 90% gives 138 px. Bugs 27 and 28 came out of this.
 
 ## Bugs found and fixed (useful history)
 

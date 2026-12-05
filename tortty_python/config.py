@@ -99,7 +99,7 @@ ACCUMULATE = ("map",)
 
 KNOWN = tuple(FALLBACK)
 CURSOR_SHAPES = ("block", "beam", "underline")
-PROGRESS_SHOW = ("none", "title", "bar")  # onde o `OSC 9;4` aparece (P131)
+PROGRESS_SHOW = ("none", "title", "bar")  # where `OSC 9;4` shows (P131)
 LIGATURES = ("off", "standard", "all")
 # `font-features` do Pango por modo (P45); "all" soma as discricionárias
 LIGATURE_FEATURES = {
@@ -127,7 +127,7 @@ FONT_MIN, FONT_MAX = 4.0, 30.0  # pontos
 # 100000 (o teto do Rust, de célula mais barata) custava ~1 GB e 2,4x por linha.
 SCROLLBACK_MIN, SCROLLBACK_MAX = 1, 10000
 PADDING_MAX = 200  # px
-SHELL_NOTIFY_MAX = 3600  # s: teto do aviso de comando longo (Rust: a mesma ideia)
+SHELL_NOTIFY_MAX = 3600  # s: ceiling of the long-command notice (as in the Rust)
 # 20 px extra já é muito além do entrelinha que qualquer fonte pede; o que
 # importa é o piso 0 (a célula continua o avanço do glifo, alinhada)
 LETTER_SPACING_MAX = 20  # px
@@ -263,7 +263,7 @@ def check_scrollback(valor):
 
 
 def check_shell_notify_secs(valor):
-    """`none`/`off` desliga; o resto é segundos (`0` também desliga, como o Rust)."""
+    """`none`/`off` turns it off; the rest is seconds (`0` too, as in the Rust)."""
     if valor.strip().lower() in ("none", "off"):
         return None
     return _number(valor, "shell_notify_secs", 0, SHELL_NOTIFY_MAX, inteiro=True)
@@ -274,7 +274,7 @@ def check_padding(valor):
 
 
 def check_progress_show(valor):
-    """Onde o progresso do programa aparece: nada, no rótulo ou na barra (P131)."""
+    """Where the program's progress shows: nothing, the label or the bar (P131)."""
     return _enum(valor, "progress_show", PROGRESS_SHOW)
 
 
@@ -391,13 +391,13 @@ class Config:
 
     @property
     def shell_notify_secs(self):
-        """Segundos a partir dos quais um comando avisa; `0` desliga (P130)."""
+        """Seconds from which a command notifies; `0` turns it off (P130)."""
         v = self._get("shell_notify_secs").strip().lower()
         return 0 if v in ("none", "off") else int(v)
 
     @property
     def progress_show(self):
-        """Onde o `OSC 9;4` aparece: `none`, `title` ou `bar` (P131)."""
+        """Where `OSC 9;4` shows: `none`, `title` or `bar` (P131)."""
         return self._get("progress_show").strip().lower()
 
     @property

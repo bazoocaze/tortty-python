@@ -253,7 +253,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   the owner was watching, so speed alone is never news.
 - **Progress where the owner asked** (`progress_show`, `P131`): `none`, `title`
   (the percentage on the label, the card and the window title) or `bar` (2 px at
-  the foot of the tab, filled to the reported percentage; full when the program
+  the foot of the tab and of the workspace card, filled to the reported
+  percentage (so a build in a workspace you are not looking at still shows
+  how far it is); full when the program
   sends no number; the state paints it red (error), yellow (paused) or cyan
   (indeterminate), and `9;4;0` takes it away).
 - **Copy mode** (`Ctrl+Shift+Space`, `P104`): a keyboard cursor over the
