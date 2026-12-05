@@ -279,7 +279,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   the window asks for urgency, and when it is **not in front** the text also
   goes to the desktop daemon (`org.freedesktop.Notifications`, D-Bus, silent
   when there is none). The 8 s toast carries the text and the shade (green for
-  information, yellow for a wait, red for an error). `9;4;state[;%]` is a state,
+  information, yellow for a wait, red for an error), and only when there is text
+  to read: an entry whose whole content is the arrival (the visual bell) pops no
+  box -- its flash or its badge is the message. `9;4;state[;%]` is a state,
   never a sentence: it feeds the record the bar is derived from and only speaks
   when it reaches a final state, so a busy TUI repeating it at 1 Hz says
   nothing.

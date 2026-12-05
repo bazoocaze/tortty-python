@@ -834,7 +834,8 @@ class TorttyWindow(Gtk.Window):
             "cmd_secs": t.cmd_secs if t else None,  # P130: the last command's C..D
             "notify_secs": self.shell_notify_secs,  # P130: the key that decides
             "progress": list(t.progress) if t and t.progress else None,  # P131
-            "notif_pending": len(self.current._notif) if self.current else 0,
+            "notif_pending": sum(len(w._notif) for w in self.workspaces),
+            "notif_pending_ws": len(self.current._notif) if self.current else 0,
             "view_off": v.view_off if v is not None else 0,
             "pin": v._pin_off if v is not None else 0,
             "sync": bool(t.sync_output) if t else False,
@@ -1084,6 +1085,11 @@ class TorttyWindow(Gtk.Window):
                 if view in w.views:
                     w.mark_notif(view)  # mark: stays until the visit
                     break
+        # the toast is where the text is read, so an entry that carries none (the
+        # BEL: its whole content is the arrival) has no box to pop -- the flash
+        # or the badge already said it (P132)
+        if not notif.text():
+            return
         self.show_toast(
             notif.source.value,
             notif.label(),
@@ -1371,6 +1377,11 @@ class TorttyWindow(Gtk.Window):
         v = ws.view
         if v is not None:
             GLib.idle_add(ws._focus_idle, v)
+            # entering a workspace visits the tab in front, and a visit is what
+            # acknowledges a badge (`P44`): without this the card kept its dot --
+            # and the tab its badge -- until the page itself changed, which never
+            # happens in a workspace with a single tab (`P132`)
+            ws.clear_notif(v)
         ws.update_card()
         self.sync_title()
         return True

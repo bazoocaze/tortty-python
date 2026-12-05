@@ -198,8 +198,8 @@ when it opens, the window shows a security warning toast with the socket path.
 - `{"cmd": "state"}` — pid, window `xid`, grid, cursor, title, `notifs`
   (arrivals in the tab in front), `last_notif` and `notifs_list` (the tab's
   notification list with source, id, title, body, label and shade) and
-  `notif_pending` (badges waiting for a
-  visit), `view_off`,
+  `notif_pending` (badges waiting for a visit, **every** workspace) and
+  `notif_pending_ws` (the current one only), `view_off`,
   `pin`, `sync`, `scrolled`, `scrollback`, tabs, workspaces, configuration,
   errors, `focus` (class and name of the widget holding the keyboard focus — the
   terminal only receives keys with the focus on the view), and the grid metrics (`advance`, `cell`, `dpi`, `padding`, `font`,

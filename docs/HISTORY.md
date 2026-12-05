@@ -983,15 +983,12 @@ percentage (full when the program gives no number). Live: in a 158-px card,
 
 ### P132 — one notification table, one list, one arrival (2026-12-05)
 
-Rust parity (`refactor(notifications): one state table, two sinks`). The pure
-`notify.py` holds the table -- `in_flight` and `notifies` per state -- so the bar
-asks only the first and the notification only the second; the bar is now
-**derived** from a record instead of storing a pair (bug 28's family dies at the
-root). One bounded list (8, keyed by source and id) takes every source: BEL,
-`OSC 9`, `777`, `9;4` in a final state and a long command, which moved here from
-the window. The `✓/✗N` glyph left the tab: presence decides one arrival (flash,
-badge or card) and the toast wears the shade. Live: 40% → 64 px, `9;4;2` takes
-the bar away and toasts red, a background tab badges until visited.
+Rust parity (`refactor(notifications): one state table, two sinks`): `notify.py`
+holds `in_flight`/`notifies` per state, so the bar is **derived** from a record
+instead of storing a pair (bug 28's family dies at the root, bug 29 came out of
+it). One bounded list (8, keyed by source and id) takes every source -- BEL,
+`OSC 9`, `777`, `9;4` in a final state and a long command -- and presence decides
+one arrival: flash, badge or card dot, with the toast carrying the shade.
 
 
 ## Bugs found and fixed (useful history)
@@ -1176,6 +1173,15 @@ The development, graphical session and tool pitfalls used to live in this
 section; now they live in [DEBUG.md](DEBUG.md) — a short, operational file, to be
 read before running a tool. What is a measurement number stays in
 [BENCHMARKS.md](BENCHMARKS.md). This file keeps only the dated narrative.
+
+29. **Entering a workspace did not acknowledge its badge.** The badge left when
+   the notebook page changed (`switch-page` called `clear_notif`), and a
+   workspace with a single tab never changes it -- so the card kept its dot and
+   the tab kept its mark forever, and the only way out was to switch tabs inside
+   a workspace whose whole point was that it had one. Fix: `select_workspace`
+   visits the tab in front, which is what a visit means. Live: pending 1 with the
+   notice in the other workspace, 0 after `super+1`.
+
 
 ## Git and repository origin
 
