@@ -744,6 +744,31 @@ def progress_show():
     assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_ERR in css
 
 
+def progress_ink():
+    """P131: a barra diz quanto e de que estado — nunca só que há progresso.
+
+    O caso que faltou: None (sem progresso) e (1, None) (progresso sem número)
+    são coisas diferentes — o primeiro apaga a barra, o segundo a enche. A
+    primeira versão tratou os dois como "sem número" e a aba inteira ficava
+    pintada depois de um `9;4;0` (bug 28).
+    """
+    from . import style
+
+    assert style.progress_ink(None) == ("prog-ok", 0.0)
+    assert style.progress_ink((0, 50)) == ("prog-ok", 0.0)  # `0` tira a barra
+    assert style.progress_ink((1, 30)) == ("prog-ok", 0.3)
+    assert style.progress_ink((1, None)) == ("prog-ok", 1.0)  # sem número: cheia
+    assert style.progress_ink((2, 50)) == ("prog-err", 0.5)
+    assert style.progress_ink((4, None)) == ("prog-pause", 1.0)  # pausado, amarelo
+    assert style.progress_ink((3, 25)) == ("prog-indet", 0.25)  # indeterminado
+    assert style.progress_ink((1, 250)) == ("prog-ok", 1.0)  # fora da faixa: preso
+    assert style.progress_ink((1, -5)) == ("prog-ok", 0.0)
+    # e cada classe dessas tem de existir no CSS gerado
+    css = style.css()
+    for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
+        assert "progressbar.%s progress" % cls in css, cls
+
+
 def shell_notify():
     """P130: o `C`..`D` mede o comando, e a chave decide se ele avisa."""
     from . import config
@@ -3010,6 +3035,7 @@ ALL = (
     output_clipboard,
     shell_notify,
     progress_show,
+    progress_ink,
     output_viewer,
     decrqss,
     huge_osc_is_linear,

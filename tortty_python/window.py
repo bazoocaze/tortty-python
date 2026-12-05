@@ -400,19 +400,19 @@ class Workspace:
     def _progress_bar(self, view, prog):
         """`progress_show = bar`: `width * frac` no pé da aba (P131).
 
-        O `frac` é o do Rust (`pct / 100`, e cheio quando o programa não diz o
-        quanto): a barra diz *quanto*, não apenas que há progresso.
+        `prog` None é *sem progresso* (a barra some), não "progresso sem
+        número" (que é a barra cheia) — a confusão dos dois pintou a aba
+        inteira depois de um `9;4;0` (bug 28).
         """
         bar = getattr(view, "tab_prog", None)
         if bar is None:
             return
-        pct = prog[1] if prog is not None else None
-        bar.set_fraction(1.0 if pct is None else max(0.0, min(1.0, pct / 100.0)))
+        classe, frac = style.progress_ink(prog)
+        bar.set_fraction(frac)
         ctx = bar.get_style_context()
-        for cls in ("prog-ok", "prog-err"):
+        for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
             ctx.remove_class(cls)
-        if prog is not None:
-            ctx.add_class("prog-err" if prog[0] == 2 else "prog-ok")
+        ctx.add_class(classe)
 
     def on_view_title(self, view, title):
         self.set_tab_label(view)
@@ -819,6 +819,7 @@ class TorttyWindow(Gtk.Window):
             "notifs": t.notifs if t else 0,  # `OSC 9`/`777` na aba da frente
             "cmd_secs": t.cmd_secs if t else None,  # P130: o C..D do último comando
             "notify_secs": self.shell_notify_secs,  # P130: a chave que decide
+            "progress": list(t.progress) if t and t.progress else None,  # P131
             "notif_pending": len(self.current._notif) if self.current else 0,
             "view_off": v.view_off if v is not None else 0,
             "pin": v._pin_off if v is not None else 0,

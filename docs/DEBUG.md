@@ -118,8 +118,9 @@ A test script ends with `{"cmd": "quit"}` instead of `sleep` +
   one) and fixes itself when mapped (`on_resize` →
   `TIOCSWINSZ`/`SIGWINCH`). Different widths in the dump are that.
 - The app runs in the uv venv (system PyGObject via `--system-site-packages`).
-- `state` carries `cmd_secs` (the `C`..`D` wait of the last command) and
-  `notify_secs` (the `shell_notify_secs` in force), so the long-command rule is
+- `state` carries `cmd_secs` (the `C`..`D` wait of the last command),
+  `notify_secs` (the `shell_notify_secs` in force) and `progress` (the
+  `OSC 9;4` pair, or null: null is what a cleared bar looks like), so the long-command rule is
   readable instead of guessed. A probe with `--debug-socket` also gets the
   "Security warning" toast for 10 s: it **queues** behind any other toast, so a
   notification fired meanwhile shows up only after it — sample the toast band
@@ -275,7 +276,10 @@ name, not to the object.
   fractional width, so `border-bottom` paints the same full-width strip for 3%
   and 97% (bug 27). Use a widget that carries the number (`Gtk.ProgressBar` with
   `set_fraction`) and prove it by measuring the pixel width at two percentages —
-  a bar measured only at 100% looks right either way.
+  a bar measured only at 100% looks right either way. Two absences are not the
+  same absence: `None` (no progress) and `(1, None)` (progress without a
+  number) are different answers, and treating them alike painted the tab solid
+  on `9;4;0` (bug 28).
 - **A venv on uv's CPython cannot see Debian's `gi`**: `include-system-site-packages`
   adds the site-packages of the venv's *own* base prefix, and uv's managed python
   has its own; `/usr/lib/python3/dist-packages` is outside it. `pipx install

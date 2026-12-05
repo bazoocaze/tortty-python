@@ -28,6 +28,8 @@ TAB_OK_FG = "#8adfa6"  # the command exited 0
 TAB_ERR_FG = "#ffb8b8"  # the command exited non-zero
 PROGRESS_BAR = "#4c9e67"  # barra do progresso (`progress_show = bar`, P131)
 PROGRESS_BAR_ERR = "#ffb8b8"  # a mesma barra quando o programa reporta erro
+PROGRESS_BAR_PAUSE = "#ffd479"  # estado 4: o programa se declarou pausado
+PROGRESS_BAR_INDET = "#7fd7ee"  # estado 3: indeterminado (sem número)
 TOAST_BG = "#1f4d2e"  # fundo do toast de aviso (mesmo verde do cartão ativo)
 TOAST_FG = "#ffffff"  # título do toast
 TOAST_DETAIL_FG = "#dddddd"  # segunda linha do toast
@@ -68,7 +70,10 @@ notebook > header > tabs > tab:checked { background-color: %(TAB_ACTIVE_BG)s; }
 #tablabel progressbar { min-height: 2px; min-width: 0; margin: 0; padding: 0; }
 #tablabel progressbar trough { min-height: 2px; padding: 0; border: none; background-color: transparent; }
 #tablabel progressbar progress { min-height: 2px; padding: 0; border: none; background-color: %(PROGRESS_BAR)s; }
+#tablabel progressbar.prog-ok progress { background-color: %(PROGRESS_BAR)s; }
 #tablabel progressbar.prog-err progress { background-color: %(PROGRESS_BAR_ERR)s; }
+#tablabel progressbar.prog-pause progress { background-color: %(PROGRESS_BAR_PAUSE)s; }
+#tablabel progressbar.prog-indet progress { background-color: %(PROGRESS_BAR_INDET)s; }
 #toast {
   background-color: %(TOAST_BG)s; color: %(TOAST_FG)s; border-radius: 14px;
   border: 1px solid %(TOAST_ACCENT)s;
@@ -139,3 +144,13 @@ def contrast(fg, bg):
     a, b = _luminance(fg), _luminance(bg)
     hi, lo = max(a, b), min(a, b)
     return (hi + 0.05) / (lo + 0.05)
+
+
+def progress_ink(prog):
+    """A barra do progresso: (classe CSS, fração), pelo estado de `OSC 9;4`."""
+    if not prog or prog[0] == 0:  # sem progresso, e `0` manda tirar a barra
+        return "prog-ok", 0.0
+    estado, pct = prog
+    classe = {2: "prog-err", 3: "prog-indet", 4: "prog-pause"}.get(estado, "prog-ok")
+    frac = 1.0 if pct is None else max(0.0, min(1.0, pct / 100.0))
+    return classe, frac

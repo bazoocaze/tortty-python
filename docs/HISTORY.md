@@ -1134,6 +1134,15 @@ recording.
    the tab, 2 px tall and always reserved (no jump when progress starts),
    with `set_fraction(pct/100)` — measured 48 px at 30%, 128 px at 80% and the
    full 160 px with no number at all.
+28. **`9;4;0` painted the whole tab instead of clearing it.** The code that
+   turned the percentage into the bar's width read `prog is None` (no progress)
+   and `prog[1] is None` (progress without a number) as the same thing, so the
+   "no number means full" rule applied to "no progress" and a program that
+   cleared its bar left it at 100%. Fix: `style.progress_ink(prog)` answers the
+   pair (class, fraction) in one place, and `None` is fraction 0.0. Check
+   `progress_ink`; live: 30% is 48 px, 90% is 144 px, `9;4;0` is nothing. The
+   same round gave the states their colours (paused yellow, indeterminate cyan),
+   which the Rust already had.
 
 ## Documentation note: number in only one place
 
