@@ -737,9 +737,10 @@ def progress_show():
     with open(p, "w") as f:
         f.write("progress_show banner\n")
     assert not config.load(p).ok  # valor fora da lista é erro de linha
-    # a barra existe no CSS e sai dos tokens (sem hex solto)
+    # a barra existe no CSS e sai dos tokens (sem hex solto); o erro é a
+    # variante da mesma regra, e o `frac` é do widget (Gtk.ProgressBar), não do CSS
     css = style.css({})
-    assert ".prog-ok" in css and ".prog-err" in css
+    assert "progressbar progress" in css and "progressbar.prog-err" in css
     assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_ERR in css
 
 

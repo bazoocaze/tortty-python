@@ -242,10 +242,20 @@ class Workspace:
             | Gdk.EventMask.SCROLL_MASK
             | Gdk.EventMask.SMOOTH_SCROLL_MASK
         )
-        box.add(label)
+        # a barra do progresso (P131) mora no pé da aba e nasce vazia: reservar os
+        # 2 px sempre evita a barra de abas crescer quando o programa reporta
+        bar = Gtk.ProgressBar()
+        bar.set_show_text(False)
+        bar.set_fraction(0.0)
+        bar.set_valign(Gtk.Align.END)
+        pilha = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        pilha.pack_start(label, False, False, 0)
+        pilha.pack_start(bar, False, False, 0)
+        box.add(pilha)
         box.connect("button-press-event", self.on_tab_click, v)
         box.connect("scroll-event", self.on_tab_scroll, v)
         v.tab_label = label  # atualizado no on_view_title
+        v.tab_prog = bar  # a barra do `progress_show = bar` (P131)
         v.tab_box = box  # o EventBox da aba: alvo do bell e do badge (P34/P44)
         self.notebook.append_page(v, box)
         self.notebook.set_tab_reorderable(v, True)
@@ -388,11 +398,17 @@ class Workspace:
         self._progress_bar(view, view.term.progress if modo == "bar" else None)
 
     def _progress_bar(self, view, prog):
-        """`progress_show = bar`: 2 px no pé da aba, sem texto no rótulo (P131)."""
-        box = getattr(view, "tab_box", None)
-        if box is None:
+        """`progress_show = bar`: `width * frac` no pé da aba (P131).
+
+        O `frac` é o do Rust (`pct / 100`, e cheio quando o programa não diz o
+        quanto): a barra diz *quanto*, não apenas que há progresso.
+        """
+        bar = getattr(view, "tab_prog", None)
+        if bar is None:
             return
-        ctx = box.get_style_context()
+        pct = prog[1] if prog is not None else None
+        bar.set_fraction(1.0 if pct is None else max(0.0, min(1.0, pct / 100.0)))
+        ctx = bar.get_style_context()
         for cls in ("prog-ok", "prog-err"):
             ctx.remove_class(cls)
         if prog is not None:

@@ -977,8 +977,9 @@ no time, so the host feeds `now_ms` before each feed and the core measures;
 
 Rust parity (`progress_show`, default `bar`): `none` draws nothing, `title`
 puts the percentage on the label, the card and the window title, `bar` paints
-2 px at the foot of the tab (`#tablabel.prog-err`) — the label stops carrying
-the text in that mode. Live: `bar` gives a 320-pixel strip, `none` gives zero.
+2 px at the foot of the tab, filled to the reported percentage (full when the
+program gives no number). Live: 30% gives 48 px and 80% gives 128 px of a
+160-px tab. Bug 27 is the first attempt.
 
 ## Bugs found and fixed (useful history)
 
@@ -1125,6 +1126,14 @@ recording.
     it clears the alternate screen and nothing else. Check
     `alt_screen_keeps_scrollback`. Parity with the Rust TorTTY, fixed there as
     B63 with the same two guards.
+27. **The progress bar did not follow the percentage.** The `bar` face of
+   `progress_show` was a `border-bottom` on the tab's `EventBox` with a CSS
+   class for ok/err: it said *that* the program was busy, never *how much* —
+   a 3% build and a 97% build painted the same full-width strip, and CSS in
+   GTK3 has no fractional width to fall back on. Fix: a `Gtk.ProgressBar` in
+   the tab, 2 px tall and always reserved (no jump when progress starts),
+   with `set_fraction(pct/100)` — measured 48 px at 30%, 128 px at 80% and the
+   full 160 px with no number at all.
 
 ## Documentation note: number in only one place
 

@@ -253,7 +253,8 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   the owner was watching, so speed alone is never news.
 - **Progress where the owner asked** (`progress_show`, `P131`): `none`, `title`
   (the percentage on the label, the card and the window title) or `bar` (2 px at
-  the foot of the tab, the default).
+  the foot of the tab, filled to the reported percentage; full when the program
+  sends no number; the error state paints it red).
 - **Copy mode** (`Ctrl+Shift+Space`, `P104`): a keyboard cursor over the
   scrollback, for when the mouse is not the tool you want. `hjkl`/arrows move,
   `PgUp`/`PgDn`/`g`/`G`/`Home`/`End` cover the jumps, `v` (or Space, or

@@ -65,8 +65,10 @@ notebook > header > tabs > tab:checked { background-color: %(TAB_ACTIVE_BG)s; }
 /* aviso esperando visita (`OSC 9`/`777`): sem timer, cores do próprio rótulo */
 #tablabel.notif { background-color: %(NOTIF_BG)s; background-image: none; }
 /* `progress_show = bar`: 2 px no pé da aba, sem texto no rótulo (P131) */
-#tablabel.prog-ok { border-bottom: 2px solid %(PROGRESS_BAR)s; }
-#tablabel.prog-err { border-bottom: 2px solid %(PROGRESS_BAR_ERR)s; }
+#tablabel progressbar { min-height: 2px; min-width: 0; margin: 0; padding: 0; }
+#tablabel progressbar trough { min-height: 2px; padding: 0; border: none; background-color: transparent; }
+#tablabel progressbar progress { min-height: 2px; padding: 0; border: none; background-color: %(PROGRESS_BAR)s; }
+#tablabel progressbar.prog-err progress { background-color: %(PROGRESS_BAR_ERR)s; }
 #toast {
   background-color: %(TOAST_BG)s; color: %(TOAST_FG)s; border-radius: 14px;
   border: 1px solid %(TOAST_ACCENT)s;

@@ -270,6 +270,12 @@ this section carried the very names it was warning about. The GitHub release sur
 name, not to the object.
 
 ## Implementation pitfalls
+
+- A chrome value that is a **quantity** cannot be a CSS border: GTK3 has no
+  fractional width, so `border-bottom` paints the same full-width strip for 3%
+  and 97% (bug 27). Use a widget that carries the number (`Gtk.ProgressBar` with
+  `set_fraction`) and prove it by measuring the pixel width at two percentages —
+  a bar measured only at 100% looks right either way.
 - **A venv on uv's CPython cannot see Debian's `gi`**: `include-system-site-packages`
   adds the site-packages of the venv's *own* base prefix, and uv's managed python
   has its own; `/usr/lib/python3/dist-packages` is outside it. `pipx install
