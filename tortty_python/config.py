@@ -32,6 +32,7 @@ FALLBACK = {
     "cursor_shape": "block",
     "cursor_blink": "off",
     "scrollback": "1000",
+    "shell_notify_secs": "10",
     "window_padding_width": "0",
     "bell": "none",
     "copy_on_select": "off",
@@ -124,6 +125,7 @@ FONT_MIN, FONT_MAX = 4.0, 30.0  # pontos
 # 100000 (o teto do Rust, de célula mais barata) custava ~1 GB e 2,4x por linha.
 SCROLLBACK_MIN, SCROLLBACK_MAX = 1, 10000
 PADDING_MAX = 200  # px
+SHELL_NOTIFY_MAX = 3600  # s: teto do aviso de comando longo (Rust: a mesma ideia)
 # 20 px extra já é muito além do entrelinha que qualquer fonte pede; o que
 # importa é o piso 0 (a célula continua o avanço do glifo, alinhada)
 LETTER_SPACING_MAX = 20  # px
@@ -258,6 +260,13 @@ def check_scrollback(valor):
     return _number(valor, "scrollback", SCROLLBACK_MIN, SCROLLBACK_MAX, inteiro=True)
 
 
+def check_shell_notify_secs(valor):
+    """`none`/`off` desliga; o resto é segundos (`0` também desliga, como o Rust)."""
+    if valor.strip().lower() in ("none", "off"):
+        return None
+    return _number(valor, "shell_notify_secs", 0, SHELL_NOTIFY_MAX, inteiro=True)
+
+
 def check_padding(valor):
     return _number(valor, "window_padding_width", 0, PADDING_MAX, inteiro=True)
 
@@ -290,6 +299,7 @@ CHECKS = {
     "cursor_shape": check_cursor_shape,
     "cursor_blink": check_cursor_blink,
     "scrollback": check_scrollback,
+    "shell_notify_secs": check_shell_notify_secs,
     "window_padding_width": check_padding,
     "bell": check_bell,
     "copy_on_select": check_copy_on_select,
@@ -370,6 +380,12 @@ class Config:
     @property
     def scrollback(self):
         return int(self._get("scrollback"))
+
+    @property
+    def shell_notify_secs(self):
+        """Segundos a partir dos quais um comando avisa; `0` desliga (P130)."""
+        v = self._get("shell_notify_secs").strip().lower()
+        return 0 if v in ("none", "off") else int(v)
 
     @property
     def padding(self):

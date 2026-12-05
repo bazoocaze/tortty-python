@@ -721,6 +721,41 @@ def sixel_decoded():
     assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
 
 
+def shell_notify():
+    """P130: o `C`..`D` mede o comando, e a chave decide se ele avisa."""
+    from . import config
+
+    ok = config.load(os.path.join(tempfile.mkdtemp(), "nao-existe.conf"))
+    assert ok.shell_notify_secs == 10  # o padrão do Rust
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "t.conf")
+    for texto, esperado in (("none", 0), ("off", 0), ("0", 0), ("45", 45)):
+        with open(p, "w") as f:
+            f.write("shell_notify_secs %s\n" % texto)
+        assert config.load(p).shell_notify_secs == esperado, texto
+    with open(p, "w") as f:
+        f.write("shell_notify_secs abc\n")
+    assert not config.load(p).ok  # não é número, não é none/off
+    # o relógio: 0,4 s não conta como longo, 32 s sim
+    t = Term(cols=20, rows=6)
+    t.now_ms = 1000
+    t.feed("\x1b]133;C\x1b\\")
+    t.now_ms = 1400
+    t.feed("\x1b]133;D;0\x1b\\")
+    assert abs(t.cmd_secs - 0.4) < 1e-6, t.cmd_secs
+    t.now_ms = 5000
+    t.feed("\x1b]133;C\x1b\\")
+    t.now_ms = 37000
+    t.feed("\x1b]133;D;1\x1b\\")
+    assert abs(t.cmd_secs - 32.0) < 1e-6, t.cmd_secs
+    assert t.cmd_status == 1
+    # um `D` sem `C` não inventa duração
+    t2 = Term(cols=20, rows=6)
+    t2.now_ms = 9000
+    t2.feed("\x1b]133;D;0\x1b\\")
+    assert t2.cmd_secs is None
+
+
 def output_clipboard():
     """P128: a saída do último comando é o range que as marcas nomeiam."""
     from .keymap import Bindings, check_map
@@ -2950,6 +2985,7 @@ ALL = (
     xtgettcap,
     viewer_pager,
     output_clipboard,
+    shell_notify,
     output_viewer,
     decrqss,
     huge_osc_is_linear,

@@ -548,6 +548,7 @@ class TermView(Gtk.DrawingArea):
         # (aí o clamp devolve o vivo) tira ele de lá.
         scrolled_before = self.term.scrolled
         was_sync = self.term.sync_output
+        self.term.now_ms = int(time.monotonic() * 1000)  # P130: o relógio do C..D
         self.term.feed(self.decoder.decode(data))
         if self.term.sync_output != was_sync:
             ev = {

@@ -52,11 +52,6 @@ of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
 
-P130 — `shell_notify_secs`: a long command notifies. **Activity.** Rust parity
-(config key, default 10): the `C`→`D` wait of a command that ran at least this
-long notifies with `exit 0 · 32.0 s`; a fast command means the owner was
-watching. Needs a clock fed to the `Term` (it knows no time).
-
 P131 — `progress_show`: where the progress shows. **Activity.** Rust parity
 (config key: `none`/`title`/`bar`, default `bar`): `none` draws nothing,
 `title` puts the percentage on the label (today's behaviour), `bar` paints a

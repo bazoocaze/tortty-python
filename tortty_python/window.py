@@ -395,8 +395,15 @@ class Workspace:
         self.set_tab_label(view)
 
     def on_view_status(self, view, status):
-        """`OSC 133;D`: o status do último comando da aba (P103)."""
+        """`OSC 133;D`: o status do último comando da aba (P103/P130)."""
         self.set_tab_label(view)
+        limite = self.win.shell_notify_secs
+        secs = view.term.cmd_secs
+        if not limite or secs is None or secs < limite:
+            return
+        # comando longo é comando que ninguém estava olhando
+        saida = "exit %d" % status if status is not None else "done"
+        self.win.on_view_notify(view, "%s · %.1f s" % (saida, secs))
 
     def on_view_context(self, view, ev):
         """Botão direito na sessão: o menu da janela (P71)."""
@@ -939,6 +946,7 @@ class TorttyWindow(Gtk.Window):
         self.copy_on_select = cfg.copy_on_select
         self.bold_as_bright = cfg.bold_as_bright  # P64: negrito como o xterm
         self.letter_spacing = cfg.letter_spacing  # P64: px extra na célula
+        self.shell_notify_secs = cfg.shell_notify_secs  # P130: comando longo avisa
         # log JSONL de depuração do ?2026: `off` desliga, o CLI vence a config
         log = self._debug_log_cli
         set_debug_log(config_mod.debug_log_path(log if log is not None else cfg.debug_log))

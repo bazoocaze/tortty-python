@@ -966,6 +966,13 @@ alone in a viewer tab. New is only the seed and `dump_span`, which gives the
 range its colour through the same walk as the snapshot (`_dump_rows`), so the
 our-pager path reads SGR and the foreign pager gets plain text.
 
+### P130 — a long command notifies (2026-11-26)
+
+Rust parity (`shell_notify_secs`, default 10): the `C`..`D` wait of a command
+that ran at least that long notifies with `exit 0 · 32.0 s`. The `Term` knows
+no time, so the host feeds `now_ms` before each feed and the core measures;
+`none`/`off`/`0` turn it off. A `D` with no `C` invents no duration.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

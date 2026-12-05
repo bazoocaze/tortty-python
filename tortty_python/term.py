@@ -554,6 +554,10 @@ class Term:
         # `OSC 133;D[;n]`: the exit status of the last command in this tab, or
         # None while the shell never said (P103). The window shows it on the tab.
         self.cmd_status = None
+        # P130: o host alimenta o relógio (`now_ms`) e o `C`..`D` mede a espera
+        self.now_ms = 0
+        self.cmd_t0 = None  # quando o `C` chegou
+        self.cmd_secs = None  # quanto o último comando levou, em segundos
         self.abs_gen = 0
         # `CSI 3J` wipes the history: whoever is scrolling has to know (B20)
         self.hist_gen = 0
@@ -2120,6 +2124,11 @@ class Term:
             # how: keep what the previous D said instead of wiping the tab
             if status is not None:
                 self.cmd_status = status
+        if kind == "C":
+            self.cmd_t0 = self.now_ms  # o relógio do comando começa aqui (P130)
+        elif kind == "D" and self.cmd_t0 is not None:
+            self.cmd_secs = max(0, (self.now_ms - self.cmd_t0) / 1000)
+            self.cmd_t0 = None
         line = self.scrolled + self.cy  # a linha de hoje vira absoluta e não anda
         mark = Mark(line, kind, status)
         if self.marks and self.marks[-1] == mark:
