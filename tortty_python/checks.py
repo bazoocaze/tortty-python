@@ -721,6 +721,25 @@ def sixel_decoded():
     assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
 
 
+def viewer_pager():
+    """P127: `$PAGER` num dump cru, o nosso `less -R` no que leva cor."""
+    from . import pager
+
+    assert pager.command({"PAGER": "most"}) == ("most", False)
+    assert pager.command({"PAGER": "   "}) == (pager.LESS, True)  # vazio: o nosso
+    assert pager.command({}) == (pager.LESS, True)
+    from .keymap import Bindings, check_map
+
+    assert check_map("ctrl+shift+o view_scrollback") is None
+    assert Bindings().get("o", ["ctrl", "shift"]) == ("view_scrollback", None)
+    # o dump cru não leva escape; o snapshot leva (é o que a cor exige)
+    t = Term(cols=10, rows=3)
+    t.feed("\x1b[31mred\x1b[0m\r\n")
+    plain = t.all_text(rows=t.scrollback + t.grid)
+    assert "\x1b" not in plain and "red" in plain
+    assert ";31;" in t.snapshot()  # o SGR só vai no dump que leva cor
+
+
 def xtgettcap():
     """P124: XTGETTCAP responde o que é verdade aqui; o resto é negativo."""
     import binascii
@@ -2886,6 +2905,7 @@ ALL = (
     oversized_body_is_dropped,
     sixel_decoded,
     xtgettcap,
+    viewer_pager,
     decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,

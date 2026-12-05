@@ -298,8 +298,8 @@ def find_hits(term, query, limit=HITS_MAX):
     return hits
 
 
-def snapshot(term):
-    """The whole tab (history and screen) in ANSI: feeding a Term rebuilds it (P57)."""
+def _all_rows(term):
+    """(rows, wrapped, chrome, alt): o histórico mais a tela viva, em ordem."""
     alt = term.alt_grid is not None
     if alt:
         # in alt screen the snapshot is of the saved main buffer, and its cursor
@@ -311,6 +311,18 @@ def snapshot(term):
         rows = term.scrollback + term.grid
         wrapped = term.sb_wrapped + term.row_wrapped
         chrome = term.sb_chrome + term.row_chrome
+    return rows, wrapped, chrome, alt
+
+
+def snapshot(term):
+    """The whole tab (history and screen) in ANSI: feeding a Term rebuilds it (P57)."""
+    rows, wrapped, chrome, alt = _all_rows(term)
+    # in alt screen the cursor of the main buffer is unknown: no CUP at the end
+    return _dump_rows(term, rows, wrapped, chrome, cursor=not alt)
+
+
+def _dump_rows(term, rows, wrapped, chrome, cursor=True):
+    """ANSI of these rows: SGR per run, links, soft wrap as a line join (P57)."""
     out = []
     pen = None  # no SGR emitted yet: the first cell always emits
     link = 0
@@ -355,7 +367,7 @@ def snapshot(term):
         out.append("\x1b]8;;\x1b\\")
     if pen is not None:
         out.append("\x1b[0m")
-    if not alt:
+    if cursor:
         out.append("\x1b[%d;%dH" % (term.cy + 1, term.cx + 1))
     return "".join(out)
 

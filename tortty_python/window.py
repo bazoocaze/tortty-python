@@ -13,9 +13,10 @@ import os
 import shlex
 import signal
 import sys
+import tempfile
 
 from . import config as config_mod
-from . import debugsock, mouse, state, style
+from . import debugsock, mouse, pager, state, style
 from .gui import Gdk, GdkX11, GLib, Gtk, Pango
 from .term import DEFAULT_TITLE, row_text, sanitize_title
 from .view import TermView, set_debug_log, set_prof
@@ -264,6 +265,13 @@ class Workspace:
             return False
         self._clear_bell(view)
         self._notif.discard(view)  # o rótulo vai embora com a remoção da página
+        tmp = getattr(view, "viewer_temp", None)
+        if tmp:
+            try:
+                os.unlink(tmp)  # o dump do visualizador morre com a aba (P127)
+            except OSError:
+                pass
+            view.viewer_temp = None
         view.shutdown()
         if view in self.views:
             self.views.remove(view)
@@ -1082,6 +1090,40 @@ class TorttyWindow(Gtk.Window):
             pass
         ws.new_tab(cmd="vim %s" % shlex.quote(conf))
 
+    def view_scrollback(self):
+        """O histórico inteiro congelado num pager (`view_scrollback`, P127)."""
+        v = self.view
+        if v is None:
+            return False
+        t = v.term
+        _cmd, cores = pager.command()
+        if cores:
+            data = t.snapshot()  # ANSI: o nosso `less -R` lê a cor
+        else:
+            data = t.all_text(rows=t.scrollback + t.grid)  # pager alheio: texto
+        if not data.endswith("\n"):
+            data += "\n"
+        return self.open_viewer(data, "Scrollback viewer")
+
+    def open_viewer(self, data, titulo):
+        """O dump num arquivo temporário e o pager nele, em aba nova (P127/B81)."""
+        ws = self.current
+        if ws is None or not data:
+            return False
+        cmd, _cores = pager.command()
+        try:
+            fd, path = tempfile.mkstemp(prefix="tortty-view-", suffix=".txt")
+            with os.fdopen(fd, "w", encoding="utf-8", errors="replace") as f:
+                f.write(data)
+        except OSError as exc:
+            self.show_toast(titulo, "no temp file: %s" % exc, erro=True)
+            return False
+        v = ws.new_tab(cmd="%s %s" % (cmd, shlex.quote(path)))
+        v.viewer_temp = path  # morre com a aba
+        # as teclas agora são do pager: o toast é o que diz o que é esta aba
+        self.show_toast(titulo)
+        return True
+
     def reload_config(self):
         """Arquivo mudou: valida antes de aplicar; inválido mantém o anterior."""
         novo = config_mod.load(self.config.path)
@@ -1318,6 +1360,8 @@ class TorttyWindow(Gtk.Window):
                 ws.start_rename()
         elif acao == "open_config":
             self.open_config()
+        elif acao == "view_scrollback":  # P127: o histórico no pager
+            return self.view_scrollback()
         elif acao == "search":
             return bool(v is not None and v.start_search())
         elif acao == "copy_mode":

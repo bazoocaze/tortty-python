@@ -943,6 +943,14 @@ no mappable action. Registered with no default chord on purpose (like the
 Rust — `F2` belongs to the child) and routed to the existing
 `ws.start_rename()` from `run_action`. Check in `shortcut_table`.
 
+### P127 — the scrollback viewer (2026-11-26)
+
+Rust parity (`B77`/`B81`, `Ctrl+Shift+O`): the whole history, frozen, in a tab
+running a pager. `pager.command` is the pair of `platform::pager`: `$PAGER` as
+it is against a plain dump (escapes we did not choose break its search), our
+`less -R` against the ANSI snapshot. The temp file dies with the tab; a toast
+names the tab because the keys there belong to the pager.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

@@ -22,6 +22,7 @@ ACTIONS = {
     "next_prompt": None,
     "search": None,
     "copy_mode": None,
+    "view_scrollback": None,  # P127: o histórico congelado num pager
     "open_config": None,
     "scroll_page_up": None,
     "scroll_page_down": None,
@@ -46,6 +47,7 @@ DEFAULTS = [
     "map ctrl+shift+f2 open_config",
     "map ctrl+shift+f search",
     "map ctrl+shift+space copy_mode",
+    "map ctrl+shift+o view_scrollback",
     "map ctrl+shift+up prev_prompt",
     "map ctrl+shift+down next_prompt",
     "map shift+page_up scroll_page_up",

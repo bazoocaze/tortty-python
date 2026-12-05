@@ -52,3 +52,21 @@ of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
 
+P128 — `copy_output`: the last command's output on the clipboard. **Activity.**
+Rust parity (`B78`, `Ctrl+Shift+Y`): the range the `OSC 133` marks name (last
+`C` to the following `D`, or to the last line alive while it runs), extracted
+by the selection's road, onto `CLIPBOARD` and `PRIMARY`.
+
+P129 — `view_output`: that same range alone in a viewer tab. **Activity.**
+Rust parity (`B79`, `Ctrl+Shift+Alt+O`): the seed of `P128` handed to the
+`P127` primitive, `dump_span` giving the range its colour.
+
+P130 — `shell_notify_secs`: a long command notifies. **Activity.** Rust parity
+(config key, default 10): the `C`→`D` wait of a command that ran at least this
+long notifies with `exit 0 · 32.0 s`; a fast command means the owner was
+watching. Needs a clock fed to the `Term` (it knows no time).
+
+P131 — `progress_show`: where the progress shows. **Activity.** Rust parity
+(config key: `none`/`title`/`bar`, default `bar`): `none` draws nothing,
+`title` puts the percentage on the label (today's behaviour), `bar` paints a
+2 px bar at the foot of the tab.
