@@ -108,7 +108,7 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   redefines an entry **of that tab's own palette** (0..15), `OSC 10/11/12` set
   foreground, background and cursor, and `104`/`110`/`111`/`112` go back to the
   configured value.
-- **Shortcut table** (`map`/`unmap`, `P95`): nineteen actions bound to chords in
+- **Shortcut table** (`map`/`unmap`, `P95`): twenty-five actions bound to chords in
   the configuration file, the defaults written as `map` lines in the embedded
   file itself — `map ctrl+shift+y new_tab` re-binds, `unmap ctrl+shift+w` frees
   the key for the program. A reload applies it with no restart. Details in
@@ -236,6 +236,24 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   red `✗N` for anything else — and it stays there through the next prompt, so a
   failure on a background tab is visible without switching to it. `D` without a
   number says "the command ended" and keeps the previous status.
+- **The output is a range** (`P128`/`P129`): `Ctrl+Shift+Y` puts the last
+  command's output on `CLIPBOARD` and `PRIMARY`, and `Ctrl+Shift+Alt+O` shows it
+  alone in a viewer tab. The range is the last `C` to the `D` that follows it (or
+  to the last line alive while the command still runs), taken by the selection's
+  own road; with no marks a toast says so instead of copying the screen.
+- **Scrollback viewer** (`Ctrl+Shift+O`, `P127`): the whole history the cap
+  holds plus the visible screen, **frozen** in a tab running a pager — nothing
+  the child writes from then on moves or erases what is being read. `$PAGER` is
+  used as it is against a plain dump (escapes we did not choose break its
+  search); with no `$PAGER`, our `less -R` gets the ANSI dump and the output's
+  colour. The temp file dies with the tab.
+- **A long command notifies** (`shell_notify_secs`, `P130`): a command that ran
+  at least that long (its `C` to its `D`) notifies when it ends, with
+  `exit 0 · 32.0 s` through the same pipeline as `OSC 9`; a fast command means
+  the owner was watching, so speed alone is never news.
+- **Progress where the owner asked** (`progress_show`, `P131`): `none`, `title`
+  (the percentage on the label, the card and the window title) or `bar` (2 px at
+  the foot of the tab, the default).
 - **Copy mode** (`Ctrl+Shift+Space`, `P104`): a keyboard cursor over the
   scrollback, for when the mouse is not the tool you want. `hjkl`/arrows move,
   `PgUp`/`PgDn`/`g`/`G`/`Home`/`End` cover the jumps, `v` (or Space, or

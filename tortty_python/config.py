@@ -33,6 +33,7 @@ FALLBACK = {
     "cursor_blink": "off",
     "scrollback": "1000",
     "shell_notify_secs": "10",
+    "progress_show": "bar",
     "window_padding_width": "0",
     "bell": "none",
     "copy_on_select": "off",
@@ -98,6 +99,7 @@ ACCUMULATE = ("map",)
 
 KNOWN = tuple(FALLBACK)
 CURSOR_SHAPES = ("block", "beam", "underline")
+PROGRESS_SHOW = ("none", "title", "bar")  # onde o `OSC 9;4` aparece (P131)
 LIGATURES = ("off", "standard", "all")
 # `font-features` do Pango por modo (P45); "all" soma as discricionárias
 LIGATURE_FEATURES = {
@@ -271,6 +273,11 @@ def check_padding(valor):
     return _number(valor, "window_padding_width", 0, PADDING_MAX, inteiro=True)
 
 
+def check_progress_show(valor):
+    """Onde o progresso do programa aparece: nada, no rótulo ou na barra (P131)."""
+    return _enum(valor, "progress_show", PROGRESS_SHOW)
+
+
 def check_debug_log(valor):
     """`off` (ou vazio, como no Rust) desliga; o resto é caminho de arquivo."""
     return None  # a chave aceita qualquer valor; `debug_log_path` interpreta
@@ -300,6 +307,7 @@ CHECKS = {
     "cursor_blink": check_cursor_blink,
     "scrollback": check_scrollback,
     "shell_notify_secs": check_shell_notify_secs,
+    "progress_show": check_progress_show,
     "window_padding_width": check_padding,
     "bell": check_bell,
     "copy_on_select": check_copy_on_select,
@@ -386,6 +394,11 @@ class Config:
         """Segundos a partir dos quais um comando avisa; `0` desliga (P130)."""
         v = self._get("shell_notify_secs").strip().lower()
         return 0 if v in ("none", "off") else int(v)
+
+    @property
+    def progress_show(self):
+        """Onde o `OSC 9;4` aparece: `none`, `title` ou `bar` (P131)."""
+        return self._get("progress_show").strip().lower()
 
     @property
     def padding(self):

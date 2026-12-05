@@ -50,9 +50,3 @@ requirements): target OS, target features (splits, attention notice, CLI),
 throughput/latency, install form. The study, the blocks in the code and the cost
 of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
-
-
-P131 — `progress_show`: where the progress shows. **Activity.** Rust parity
-(config key: `none`/`title`/`bar`, default `bar`): `none` draws nothing,
-`title` puts the percentage on the label (today's behaviour), `bar` paints a
-2 px bar at the foot of the tab.

@@ -26,6 +26,8 @@ TAB_SEP = "#333333"  # linha de 1 px entre as abas
 # are light enough to keep 4.5:1 on all four (the darker green/red would not).
 TAB_OK_FG = "#8adfa6"  # the command exited 0
 TAB_ERR_FG = "#ffb8b8"  # the command exited non-zero
+PROGRESS_BAR = "#4c9e67"  # barra do progresso (`progress_show = bar`, P131)
+PROGRESS_BAR_ERR = "#ffb8b8"  # a mesma barra quando o programa reporta erro
 TOAST_BG = "#1f4d2e"  # fundo do toast de aviso (mesmo verde do cartão ativo)
 TOAST_FG = "#ffffff"  # título do toast
 TOAST_DETAIL_FG = "#dddddd"  # segunda linha do toast
@@ -62,6 +64,9 @@ notebook > header > tabs > tab:checked { background-color: %(TAB_ACTIVE_BG)s; }
 .bell { background-color: %(BELL_BG)s; background-image: none; }
 /* aviso esperando visita (`OSC 9`/`777`): sem timer, cores do próprio rótulo */
 #tablabel.notif { background-color: %(NOTIF_BG)s; background-image: none; }
+/* `progress_show = bar`: 2 px no pé da aba, sem texto no rótulo (P131) */
+#tablabel.prog-ok { border-bottom: 2px solid %(PROGRESS_BAR)s; }
+#tablabel.prog-err { border-bottom: 2px solid %(PROGRESS_BAR_ERR)s; }
 #toast {
   background-color: %(TOAST_BG)s; color: %(TOAST_FG)s; border-radius: 14px;
   border: 1px solid %(TOAST_ACCENT)s;

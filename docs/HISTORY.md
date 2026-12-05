@@ -973,6 +973,13 @@ that ran at least that long notifies with `exit 0 · 32.0 s`. The `Term` knows
 no time, so the host feeds `now_ms` before each feed and the core measures;
 `none`/`off`/`0` turn it off. A `D` with no `C` invents no duration.
 
+### P131 — where the progress shows (2026-11-26)
+
+Rust parity (`progress_show`, default `bar`): `none` draws nothing, `title`
+puts the percentage on the label, the card and the window title, `bar` paints
+2 px at the foot of the tab (`#tablabel.prog-err`) — the label stops carrying
+the text in that mode. Live: `bar` gives a 320-pixel strip, `none` gives zero.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

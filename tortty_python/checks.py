@@ -721,6 +721,28 @@ def sixel_decoded():
     assert max(vivas_ids) - min(vivas_ids) == 63  # as mais antigas saíram
 
 
+def progress_show():
+    """P131: `none`/`title`/`bar`, com a barra no CSS e `bar` no padrão."""
+    from . import config, style
+
+    assert config.PROGRESS_SHOW == ("none", "title", "bar")
+    padrao = config.load(os.path.join(tempfile.mkdtemp(), "nao-existe.conf"))
+    assert padrao.progress_show == "bar", padrao.progress_show  # o padrão do Rust
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "t.conf")
+    for texto in ("none", "title", "bar"):
+        with open(p, "w") as f:
+            f.write("progress_show %s\n" % texto)
+        assert config.load(p).progress_show == texto
+    with open(p, "w") as f:
+        f.write("progress_show banner\n")
+    assert not config.load(p).ok  # valor fora da lista é erro de linha
+    # a barra existe no CSS e sai dos tokens (sem hex solto)
+    css = style.css({})
+    assert ".prog-ok" in css and ".prog-err" in css
+    assert style.PROGRESS_BAR in css and style.PROGRESS_BAR_ERR in css
+
+
 def shell_notify():
     """P130: o `C`..`D` mede o comando, e a chave decide se ele avisa."""
     from . import config
@@ -2986,6 +3008,7 @@ ALL = (
     viewer_pager,
     output_clipboard,
     shell_notify,
+    progress_show,
     output_viewer,
     decrqss,
     huge_osc_is_linear,

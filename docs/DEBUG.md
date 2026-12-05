@@ -118,6 +118,12 @@ A test script ends with `{"cmd": "quit"}` instead of `sleep` +
   one) and fixes itself when mapped (`on_resize` →
   `TIOCSWINSZ`/`SIGWINCH`). Different widths in the dump are that.
 - The app runs in the uv venv (system PyGObject via `--system-site-packages`).
+- `state` carries `cmd_secs` (the `C`..`D` wait of the last command) and
+  `notify_secs` (the `shell_notify_secs` in force), so the long-command rule is
+  readable instead of guessed. A probe with `--debug-socket` also gets the
+  "Security warning" toast for 10 s: it **queues** behind any other toast, so a
+  notification fired meanwhile shows up only after it — sample the toast band
+  for longer than the two durations before concluding nothing fired.
 - Manual check of the picks and of the hyperlinks, in the app itself, without
   any tool: the line below prints an OSC 8 link with a BEL terminator. Double
   click must take one word (a path comes out whole), triple click the whole

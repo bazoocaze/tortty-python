@@ -379,10 +379,24 @@ class Workspace:
         label = label if label is not None else getattr(view, "tab_label", None)
         if label is None:
             return
+        modo = self.win.progress_show  # P131: onde o progresso aparece
         prefixo = _status_markup(view.term.cmd_status)
-        prefixo += _progress_markup(view.term.progress)
+        if modo == "title":
+            prefixo += _progress_markup(view.term.progress)
         label.set_markup(prefixo + GLib.markup_escape_text(self.label_text(view)))
         label.set_tooltip_text(self.label_text(view, progress=True))
+        self._progress_bar(view, view.term.progress if modo == "bar" else None)
+
+    def _progress_bar(self, view, prog):
+        """`progress_show = bar`: 2 px no pé da aba, sem texto no rótulo (P131)."""
+        box = getattr(view, "tab_box", None)
+        if box is None:
+            return
+        ctx = box.get_style_context()
+        for cls in ("prog-ok", "prog-err"):
+            ctx.remove_class(cls)
+        if prog is not None:
+            ctx.add_class("prog-err" if prog[0] == 2 else "prog-ok")
 
     def on_view_title(self, view, title):
         self.set_tab_label(view)
@@ -391,8 +405,12 @@ class Workspace:
             self.win.sync_title()
 
     def on_view_progress(self, view, progress):
-        """`OSC 9;4`: o progresso entra no rótulo da aba (P65)."""
+        """`OSC 9;4`: o progresso entra no rótulo da aba (P65/P131)."""
         self.set_tab_label(view)
+        if self.win.progress_show == "title":
+            self.update_card(view)
+            if view is self.view:
+                self.win.sync_title(view)
 
     def on_view_status(self, view, status):
         """`OSC 133;D`: o status do último comando da aba (P103/P130)."""
@@ -490,7 +508,8 @@ class Workspace:
         except ValueError:
             n = 0
         v = v if v is not None else self.view
-        title = self.label_text(v) if v is not None else "-"
+        titulo = self.win.progress_show == "title"
+        title = self.label_text(v, progress=titulo) if v is not None else "-"
         if self.name:
             line1 = f"<b>{n}</b>  {GLib.markup_escape_text(self.name)}"
             line2 = title
@@ -782,6 +801,8 @@ class TorttyWindow(Gtk.Window):
             "cursor": [t.cy, t.cx] if t else None,
             "title": t.title if t else "",
             "notifs": t.notifs if t else 0,  # `OSC 9`/`777` na aba da frente
+            "cmd_secs": t.cmd_secs if t else None,  # P130: o C..D do último comando
+            "notify_secs": self.shell_notify_secs,  # P130: a chave que decide
             "notif_pending": len(self.current._notif) if self.current else 0,
             "view_off": v.view_off if v is not None else 0,
             "pin": v._pin_off if v is not None else 0,
@@ -947,6 +968,7 @@ class TorttyWindow(Gtk.Window):
         self.bold_as_bright = cfg.bold_as_bright  # P64: negrito como o xterm
         self.letter_spacing = cfg.letter_spacing  # P64: px extra na célula
         self.shell_notify_secs = cfg.shell_notify_secs  # P130: comando longo avisa
+        self.progress_show = cfg.progress_show  # P131: onde o progresso aparece
         # log JSONL de depuração do ?2026: `off` desliga, o CLI vence a config
         log = self._debug_log_cli
         set_debug_log(config_mod.debug_log_path(log if log is not None else cfg.debug_log))
@@ -1552,7 +1574,7 @@ class TorttyWindow(Gtk.Window):
         if ws is None or v is None:
             self.set_title(DEFAULT_TITLE)
             return
-        label = ws.label_text(v) or APP_TITLE
+        label = ws.label_text(v, progress=ws.win.progress_show == "title") or APP_TITLE
         self.set_title(label if label == APP_TITLE else f"{label} - {APP_TITLE}")
 
     # -- dump / ciclo de vida ------------------------------------------
