@@ -24,6 +24,7 @@ ACTIONS = {
     "copy_mode": None,
     "view_scrollback": None,  # P127: o histórico congelado num pager
     "copy_output": None,  # P128: a saída do último comando no clipboard
+    "view_output": None,  # P129: só ela, num pager
     "open_config": None,
     "scroll_page_up": None,
     "scroll_page_down": None,
@@ -50,6 +51,7 @@ DEFAULTS = [
     "map ctrl+shift+space copy_mode",
     "map ctrl+shift+o view_scrollback",
     "map ctrl+shift+y copy_output",
+    "map ctrl+shift+alt+o view_output",
     "map ctrl+shift+up prev_prompt",
     "map ctrl+shift+down next_prompt",
     "map shift+page_up scroll_page_up",

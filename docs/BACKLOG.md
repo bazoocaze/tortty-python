@@ -52,10 +52,6 @@ of each route (conda, Qt, FFI) are in [PORTABILITY.md](PORTABILITY.md); none of
 it is decided.
 
 
-P129 — `view_output`: that same range alone in a viewer tab. **Activity.**
-Rust parity (`B79`, `Ctrl+Shift+Alt+O`): the seed of `P128` handed to the
-`P127` primitive, `dump_span` giving the range its colour.
-
 P130 — `shell_notify_secs`: a long command notifies. **Activity.** Rust parity
 (config key, default 10): the `C`→`D` wait of a command that ran at least this
 long notifies with `exit 0 · 32.0 s`; a fast command means the owner was

@@ -2314,6 +2314,20 @@ class Term:
         """A aba inteira em ANSI: alimentar um `Term` novo refaz a imagem (P57)."""
         return snapshot(self)
 
+    def abs_base(self):
+        """Linha absoluta da primeira fileira do histórico (a de `scrollback[0]`)."""
+        return self.scrolled - len(self.scrollback)
+
+    def dump_span(self, first, last):
+        """ANSI das linhas absolutas `first`..`last` — a saída com cor (P129)."""
+        rows, wrapped, chrome, _alt = _all_rows(self)
+        base = self.abs_base()
+        a = max(0, first - base)
+        b = min(len(rows), last - base + 1)
+        if b <= a:
+            return ""
+        return _dump_rows(self, rows[a:b], wrapped[a:b], chrome[a:b], cursor=False)
+
     def abs_wrapped(self, line):
         """A linha absoluta encheu a largura (a de baixo é continuação dela)."""
         lo = self.scrolled - len(self.scrollback)

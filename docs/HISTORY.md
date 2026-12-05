@@ -959,6 +959,13 @@ command runs — taken by the selection's road onto `CLIPBOARD` and `PRIMARY`.
 No marks, a toast instead of copying the screen and calling it output; a `C`
 and `D` on the same line is empty output, which is not the same thing.
 
+### P129 — the output viewer (2026-11-26)
+
+Rust parity (`B79`, `Ctrl+Shift+Alt+O`): the same range `copy_output` takes,
+alone in a viewer tab. New is only the seed and `dump_span`, which gives the
+range its colour through the same walk as the snapshot (`_dump_rows`), so the
+our-pager path reads SGR and the foreign pager gets plain text.
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

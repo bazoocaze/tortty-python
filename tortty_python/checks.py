@@ -743,6 +743,27 @@ def output_clipboard():
     assert t.output_text() == ""
 
 
+def output_viewer():
+    """P129: o dump do range leva a cor, e só as linhas da saída."""
+    from .keymap import Bindings, check_map
+
+    assert check_map("ctrl+shift+alt+o view_output") is None
+    assert Bindings().get("o", ["ctrl", "shift", "alt"]) == ("view_output", None)
+    t = Term(cols=20, rows=6)
+    t.feed("\x1b]133;A\x1b\\prompt\r\n")
+    t.feed("\x1b]133;C\x1b\\\x1b[31mvermelho\x1b[0m\r\n")  # saída com cor
+    t.feed("\x1b]133;D;0\x1b\\")
+    span = t.output_span()
+    assert span is not None
+    dump = t.dump_span(*span)
+    assert ";31;" in dump and "vermelho" in dump  # a cor da saída fica
+    assert "prompt" not in dump  # a linha do prompt não entra
+    # o range inteiro da aba é o próprio snapshot, sem a volta do cursor
+    whole = t.dump_span(t.abs_base(), t.scrolled + t.rows - 1)
+    assert whole == t.snapshot().replace("\x1b[%d;%dH" % (t.cy + 1, t.cx + 1), "")
+    assert t.dump_span(5, 4) == ""  # faixa vazia não vira lixo
+
+
 def viewer_pager():
     """P127: `$PAGER` num dump cru, o nosso `less -R` no que leva cor."""
     from . import pager
@@ -2929,6 +2950,7 @@ ALL = (
     xtgettcap,
     viewer_pager,
     output_clipboard,
+    output_viewer,
     decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,
