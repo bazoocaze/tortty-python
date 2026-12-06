@@ -2424,7 +2424,9 @@ def media_transmission():
     assert 10 in t.graphics.images and not os.path.exists(tmp), "t=t com a marca apaga"
     # a marca fora do temporário não apaga: o caminho veio do filho
     assert not media.delete_allowed("/home/user/tty-graphics-protocol/x.png")
-    fora = "tortty-check-tty-graphics-protocol-%d.png" % os.getpid()
+    # the file must live *outside* the temp dirs: a relative name landing in the
+    # cwd made this check fail wherever the cwd was /tmp (bug 30)
+    fora = os.path.join(os.path.expanduser("~"), "tortty-check-tty-graphics-%d.png" % os.getpid())
     with open(fora, "wb") as f:
         f.write(data)
     try:

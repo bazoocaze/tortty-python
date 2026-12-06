@@ -1184,6 +1184,15 @@ read before running a tool. What is a measurement number stays in
    notice in the other workspace, 0 after `super+1`.
 
 
+30. **A check that passed here and failed there because of the cwd.** The
+   `media_transmission` check wrote its "outside the temp dirs" file under a
+   relative name, so the file landed in whatever the cwd was — and running the
+   selftest with the cwd in `/tmp` made it a temp file, which `t=t` is allowed to
+   delete. The owner found it by running the installed `tortty-python --selftest`
+   from `/tmp`. Fix: the path is absolute, under `$HOME`. A relative path in a
+   test inherits the meaning of the directory it is run from.
+
+
 ## Git and repository origin
 
 It was born in the repository of the `kitty` experiment
