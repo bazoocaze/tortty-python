@@ -988,7 +988,8 @@ holds `in_flight`/`notifies` per state, so the bar is **derived** from a record
 instead of storing a pair (bug 28's family dies at the root, bug 29 came out of
 it). One bounded list (8, keyed by source and id) takes every source -- BEL,
 `OSC 9`, `777`, `9;4` in a final state and a long command -- and presence decides
-one arrival: flash, badge or card dot, with the toast carrying the shade.
+one arrival: flash, or a mark that waits, read as **bold yellow** on the tab and
+on the card (a lone dot was too discreet), with the toast carrying the shade.
 
 
 ## Bugs found and fixed (useful history)

@@ -275,7 +275,10 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   apart, fields cleaned and capped). One arrival moves one counter, and
   **presence decides what it becomes**: on the tab in front it flashes for less
   than a second; on a background tab it is a **badge that waits for the visit**
-  (a flash would be gone before anyone looked) plus a `•` on the workspace card;
+  (a flash would be gone before anyone looked) — and what waits is read, not
+  guessed: the tab label and the card's name turn **bold yellow** (the whole
+  name, because a lone dot was too discreet to be noticed), over the badge's
+  background;
   the window asks for urgency, and when it is **not in front** the text also
   goes to the desktop daemon (`org.freedesktop.Notifications`, D-Bus, silent
   when there is none). The 8 s toast carries the text and the shade (green for

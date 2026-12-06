@@ -20,12 +20,16 @@ TAB_BAR_BG = "#000000"  # barra de abas (o vazio ao lado das abas)
 TAB_ACTIVE_BG = "#1f4d2e"  # aba ativa: mesmo verde do workspace ativo
 BELL_BG = "#5c4a12"  # `bell visual`: flash da aba (mesmo tom do aviso)
 NOTIF_BG = "#1f3a5c"  # badge de atenção na aba (`OSC 9`/`777`, P44)
+# A notice waits for you (`P44`): bold text on the tab label and on the card --
+# one yellow for the whole idea, shared with the paused bar, and light enough to
+# keep 4.5:1 over the bar, the active green, the bell and the badge
+ATTN_FG = "#ffd479"
 TAB_SEP = "#333333"  # linha de 1 px entre as abas
 # `OSC 133;D` no rótulo da aba (P103): these two live on the tab bar, which is
 # black, the active green, the bell flash and the notification badge — so they
 # are light enough to keep 4.5:1 on all four (the darker green/red would not).
 PROGRESS_BAR = "#4c9e67"  # the progress bar (`progress_show = bar`, P131)
-PROGRESS_BAR_PAUSE = "#ffd479"  # state 4: the program declared itself paused
+PROGRESS_BAR_PAUSE = ATTN_FG  # state 4: the program declared itself paused
 PROGRESS_BAR_INDET = "#7fd7ee"  # state 3: indeterminate (no number)
 TOAST_BG = "#1f4d2e"  # fundo do toast de aviso (mesmo verde do cartão ativo)
 TOAST_FG = "#ffffff"  # título do toast

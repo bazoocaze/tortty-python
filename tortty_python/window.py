@@ -413,7 +413,12 @@ class Workspace:
             return
         modo = self.win.progress_show  # P131: where the progress shows
         prefixo = _progress_markup(view.term.progress) if modo == "title" else ""
-        label.set_markup(prefixo + GLib.markup_escape_text(self.label_text(view)))
+        texto = GLib.markup_escape_text(self.label_text(view))
+        if view in self._notif:
+            # a notice waits for a visit: bold and yellow, which reads across the
+            # row without changing the width the way a glyph would (P44)
+            texto = '<b><span foreground="%s">%s</span></b>' % (style.ATTN_FG, texto)
+        label.set_markup(prefixo + texto)
         label.set_tooltip_text(self.label_text(view, progress=True))
         self._progress_bar(view, view.term.progress if modo == "bar" else None)
 
@@ -482,6 +487,7 @@ class Workspace:
             return
         self._notif.add(view)
         box.get_style_context().add_class("notif")
+        self.set_tab_label(view)
         self.update_card()
 
     def clear_notif(self, view):
@@ -492,6 +498,7 @@ class Workspace:
         box = getattr(view, "tab_box", None)
         if box is not None:
             box.get_style_context().remove_class("notif")
+        self.set_tab_label(view)
         self.update_card()
 
     def label_text(self, view, progress=False):
@@ -535,8 +542,9 @@ class Workspace:
             line1 = f"<b>{n}</b>  {GLib.markup_escape_text(title)}"
             line2 = " "
             tip = f"{n}. {title}"
-        if self._notif:  # aviso esperando visita (`OSC 9`/`777`, P44)
-            line2 = "• " + line2
+        if self._notif:  # aviso esperando visita (`OSC 9`/`777`, P44): the whole
+            # name in bold yellow -- the lone dot was too discreet to read
+            line1 = '<b><span foreground="%s">%s</span></b>' % (style.ATTN_FG, line1)
         self.name_label.set_markup(line1)
         self.info_label.set_markup(_card_info(line2))
         self.card.set_tooltip_text(tip)

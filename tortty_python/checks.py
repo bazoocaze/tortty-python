@@ -2880,6 +2880,15 @@ def style_contrast():
         (style.CARD_FG, style.TAB_BAR_BG),
         (style.CARD_FG, style.TAB_ACTIVE_BG),
         (style.CARD_FG, style.BELL_BG),
+        # a notice waiting for a visit is bold ATTN_FG text on every surface it
+        # can land on: the tab row, the bell and badge backgrounds, the card
+        (style.ATTN_FG, style.TAB_BAR_BG),
+        (style.ATTN_FG, style.TAB_ACTIVE_BG),
+        (style.ATTN_FG, style.BELL_BG),
+        (style.ATTN_FG, style.NOTIF_BG),
+        (style.ATTN_FG, style.SIDEBAR_BG),
+        (style.ATTN_FG, style.CARD_SEL_BG),
+        (style.ATTN_FG, style.CARD_HOVER_BG),
         (style.TOAST_FG, style.TOAST_BG),
         (style.TOAST_DETAIL_FG, style.TOAST_BG),
         (style.TOAST_WARN_FG, style.TOAST_WARN_BG),
