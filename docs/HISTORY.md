@@ -1237,3 +1237,11 @@ the Rust's `escapes_child`: `Shift` takes any button (selection, menu, paste),
 `Alt` the left one alone. Measured with `xdotool` and a child that echoes what
 it receives: the plain drag delivers press and release, `Shift`/`Alt` deliver
 zero bytes and leave a selection. The same round exports `TERM_PROGRAM=tortty`.
+
+### P135 — a repeat raises the count, it does not restart the clock (2026-12-06)
+
+A program that says the same thing three times was being dropped twice and the
+box told nobody how often it happened. Now the arrival counts: the title gains
+`×N` while the clock keeps running, and the count travels with a queued entry.
+Read from the new `state.toast` (`title`, `detail`, `n`) and `toast_queue`;
+captured on `Xvfb` with four identical `OSC 9` — one box, `OSC 9  ×4`.

@@ -211,7 +211,9 @@ when it opens, the window shows a security warning toast with the socket path.
   (arrivals in the tab in front), `last_notif` and `notifs_list` (the tab's
   notification list with source, id, title, body, label and shade) and
   `cmd_status` (the last `133;D` exit status) and `cmd_secs` (the last `C`..`D`
-  wait), `notif_pending` (badges waiting for a visit, **every** workspace) and
+  wait), `toast` (title, detail and how many times those words arrived, `n` — a
+  repeat raises the count and does not restart the clock) and `toast_queue` (how
+  many wait behind it), `notif_pending` (badges waiting for a visit, **every** workspace) and
   `notif_pending_ws` (the current one only), `view_off`,
   `pin`, `sync`, `scrolled`, `scrollback`, tabs, workspaces, configuration,
   errors, `focus` (class and name of the widget holding the keyboard focus — the

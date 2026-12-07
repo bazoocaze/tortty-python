@@ -97,6 +97,11 @@ def _digit_of(ev):
     return None
 
 
+def _toast_text(titulo, n):
+    """The title, plus how many times the same words arrived (`×3`)."""
+    return titulo if n <= 1 else f"{titulo}  ×{n}"
+
+
 def _card_info(text):
     """Texto pequeno da segunda linha do cartão (a cor vem da classe .info)."""
     return "<small>" + GLib.markup_escape_text(text) + "</small>"
@@ -755,8 +760,9 @@ class TorttyWindow(Gtk.Window):
             w.set_no_show_all(True)
         self.overlay.add_overlay(self.toast)
         self._toast_timer = 0
-        self._toast_queue = []  # (titulo, detalhe, erro, aviso, segs) à espera
+        self._toast_queue = []  # (titulo, detalhe, erro, aviso, segs, n) waiting
         self._toast_atual = None  # (title, detail) on screen (P132: repeats)
+        self._toast_n = 1  # how many times those words arrived (P135)
         self._toast_erro = False  # o visível é erro? (clique abre a config)
         self._toast_pad = None  # meia altura da fonte, medida no 1º show
         self.add(self.overlay)
@@ -854,6 +860,12 @@ class TorttyWindow(Gtk.Window):
             "cmd_status": t.cmd_status if t else None,  # P103: the last D status
             "notify_secs": self.shell_notify_secs,  # P130: the key that decides
             "progress": list(t.progress) if t and t.progress else None,  # P131
+            "toast": (  # P135: what is on screen and how many times it arrived
+                {"title": self._toast_atual[0], "detail": self._toast_atual[1], "n": self._toast_n}
+                if self._toast_atual
+                else None
+            ),
+            "toast_queue": len(self._toast_queue),
             "notif_pending": sum(len(w._notif) for w in self.workspaces),
             "notif_pending_ws": len(self.current._notif) if self.current else 0,
             "view_off": v.view_off if v is not None else 0,
@@ -1161,24 +1173,30 @@ class TorttyWindow(Gtk.Window):
         must not restart the clock, or a program that repeats itself pins the box
         there (P132, the same rule as the Rust's `toast_for`).
         """
-        if (titulo, detalhe) == self._toast_atual or any(
-            (t, d) == (titulo, detalhe) for t, d, *_ in self._toast_queue
-        ):
+        if (titulo, detalhe) == self._toast_atual:
+            # the same words again: raise the count and leave the clock alone
+            self._toast_n += 1
+            self.toast_titulo.set_text(_toast_text(titulo, self._toast_n))
             return
+        for i, (t, d, *_rest, n) in enumerate(self._toast_queue):
+            if (t, d) == (titulo, detalhe):
+                self._toast_queue[i] = (*self._toast_queue[i][:-1], n + 1)
+                return
         if segundos is None:
             segundos = 3 if not (erro or aviso) else 10
         if self.toast.get_reveal_child():  # um visível: entra na fila
-            self._toast_queue.append((titulo, detalhe, erro, aviso, segundos))
+            self._toast_queue.append((titulo, detalhe, erro, aviso, segundos, 1))
             return
         self._show_toast(titulo, detalhe, erro, aviso, segundos)
 
-    def _show_toast(self, titulo, detalhe, erro, aviso, segundos):
+    def _show_toast(self, titulo, detalhe, erro, aviso, segundos, n=1):
         if self._toast_pad is None:  # meia altura da fonte do toast
             lay = self.toast_titulo.create_pango_layout("Xg")
             self._toast_pad = max(1, round(lay.get_pixel_size()[1] / 2))
             self.toast_corpo.set_border_width(self._toast_pad)
         self._toast_atual = (titulo, detalhe)
-        self.toast_titulo.set_text(titulo)
+        self._toast_n = n
+        self.toast_titulo.set_text(_toast_text(titulo, n))
         self.toast_detalhe.set_text(detalhe)
         if detalhe:
             self.toast_detalhe.show()
@@ -1218,6 +1236,7 @@ class TorttyWindow(Gtk.Window):
             self._show_toast(*self._toast_queue.pop(0))
         else:
             self._toast_atual = None
+            self._toast_n = 1
             self.toast.set_reveal_child(False)
 
     def _on_toast_click(self, _w, _ev):
