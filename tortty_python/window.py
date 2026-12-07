@@ -402,11 +402,12 @@ class Workspace:
         return False
 
     def set_tab_label(self, view, label=None):
-        """Rótulo da aba: prefixo do progresso (P65) + título, e o tooltip.
+        """The tab label: the progress prefix (P65) + the title, and the tooltip.
 
-        `set_tab_label_text` TROCARIA o widget do rótulo (e com ele o EventBox do
-        clique do meio), então mexe no Label guardado. O prefixo vai em markup
-        porque a cor vem do `style.py`; o título é escapado, nunca é markup.
+        `set_tab_label_text` would REPLACE the label widget (and with it the
+        EventBox that carries the middle click), so this touches the stored Label
+        instead. The prefix goes in markup because its colour comes from
+        `style.py`; the title is escaped, never markup.
         """
         label = label if label is not None else getattr(view, "tab_label", None)
         if label is None:
