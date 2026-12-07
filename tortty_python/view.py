@@ -19,7 +19,7 @@ import sys
 import termios
 import time
 
-from . import media, mouse
+from . import links, media, mouse
 from .config import tab_command
 from .gui import Gdk, GLib, Gtk, Pango, PangoCairo, cairo
 from .keys import encode_key, is_modifier
@@ -1338,12 +1338,38 @@ class TermView(Gtk.DrawingArea):
                     cr.fill()
                 x = j
 
+    def _scan_links(self):
+        """The URLs found in the visible rows (P137): `OSC 8` still wins."""
+        t = self.term
+        rows = t.visible_rows(self.view_off)
+        wrapped = t.visible_wrapped(self.view_off)
+        return links.scan([(row_text(r), w) for r, w in zip(rows, wrapped)])
+
+    def _draw_bare_links(self, cr, cw, ch, row_lo, row_hi, col_lo, col_hi):
+        """Ctrl held also invites the URLs the child only printed (P137)."""
+        cr.set_source_rgb(*self.term.theme.rgb_f(DEF_FG))
+        for link in self._scan_links():
+            for run in link.runs:
+                if not row_lo <= run.row <= row_hi:
+                    continue
+                x0 = max(run.col, col_lo)
+                x1 = min(run.col + run.length, col_hi + 1)
+                if x1 > x0:
+                    cr.rectangle(x0 * cw, run.row * ch + ch - 2, (x1 - x0) * cw, 1)
+        cr.fill()
+
     def _cell_uri(self, row, col):
-        """URI do hyperlink na célula da visão, ou None."""
+        """The link's URI in that cell of the view, or None."""
         rows = self.term.visible_rows(self.view_off)
         if not (0 <= row < len(rows)) or not (0 <= col < self.term.cols):
             return None
-        return self.term.link_of(row_link(rows[row], col))
+        uri = self.term.link_of(row_link(rows[row], col))
+        if uri:
+            return uri  # the declared one wins the detected one, as in the Rust
+        for link in self._scan_links():  # P137: a URL the child only printed
+            if link.covers(row, col):
+                return link.uri
+        return None
 
     def _cell_key(self, row, col):
         """Chave de agrupamento (`id=`) do link na célula da visão, ou None."""
@@ -1840,6 +1866,8 @@ class TermView(Gtk.DrawingArea):
         # Ctrl apertado: sublinha todo hyperlink da tela (é o convite ao clique)
         if self._ctrl or self._hover_link:
             self._draw_links(cr, rows, cw, ch, row_lo, row_hi, col_lo, col_hi)
+        if self._ctrl:  # P137: and the URLs nobody declared
+            self._draw_bare_links(cr, cw, ch, row_lo, row_hi, col_lo, col_hi)
         # imagens do protocolo de gráficos (P6), por cima do texto e abaixo
         # do cursor — e as de `z` negativo já foram, atrás do texto
         self._draw_images(cr, cw, ch, behind=False)

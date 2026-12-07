@@ -1056,6 +1056,54 @@ def notifications_99():
     assert len(iguais) == 1 and iguais[0].title == "second", iguais
 
 
+def links_scan():
+    """P137: a URL the child only printed, found over the visible rows."""
+    from . import links
+
+    def um(texto, wrapped=False):
+        return [(texto, wrapped)]
+
+    def achado(texto, wrapped=False):
+        achados = links.scan(um(texto, wrapped))
+        return achados[0].uri if achados else None
+
+    assert achado("veja em https://exemplo.com/x agora") == "https://exemplo.com/x"
+    assert achado("HTTPS://A.COM/X") == "HTTPS://A.COM/X", "schemes are case-insensitive"
+    # punctuation that belongs to the sentence comes out
+    assert achado("fim https://a.com/x. depois") == "https://a.com/x"
+    assert achado("(http://a.com) no fim") == "http://a.com"
+    assert achado("Wiki en.wikipedia.org/wiki/Foo_(bar) x") is None
+    assert (
+        achado("Wiki https://pt.wikipedia.org/wiki/Foo_(bar) ok")
+        == "https://pt.wikipedia.org/wiki/Foo_(bar)"
+    ), "a balanced bracket is part of the URL"
+    # what is not an address is not underlined
+    assert achado("https:// sozinho") is None
+    assert achado("http://build within the network") is None
+    assert achado("xhttp://a.com nada") is None, "the character before must not be a word"
+    assert achado("mailto: sozinho") is None
+    assert achado("http://localhost:8080/x") == "http://localhost:8080/x"
+    assert achado("mailto:a@b.com ali") == "mailto:a@b.com"
+    assert achado("http://[::1]:80/x") == "http://[::1]:80/x", "IPv6 brackets are the authority"
+    # a URL cut by the right edge is one link through the soft wrap, and only then
+    cortado = [("veja https://exemplo.co", True), ("m/x e pronto", False)]
+    so = links.scan(cortado)
+    assert [lnk.uri for lnk in so] == ["https://exemplo.com/x"], so
+    assert so[0].runs == [links.Run(0, 5, 18), links.Run(1, 0, 3)], so[0].runs
+    assert so[0].covers(1, 2) and not so[0].covers(1, 3), "the click tests cells"
+    assert [
+        lnk.uri for lnk in links.scan([("veja https://exemplo.co", False), ("m/x", False)])
+    ] == ["https://exemplo.co"], "without the flag the two halves are two lines"
+    # the ceiling, and the one scheme list the opener also reads
+    muitas = [(" ".join(["https://a.com/x"] * (links.MAX_LINKS + 8)), False)]
+    assert len(links.scan(muitas)) == links.MAX_LINKS
+    assert links.opens("HTTPS://x.com") and not links.opens("javascript:alert(1)")
+    from . import term as modterm
+
+    assert modterm.LINK_SCHEMES is links.SCHEMES, "one list, two readers"
+    assert links.SCHEMES == modterm.LINK_SCHEMES
+
+
 def output_viewer():
     """P129: the range's dump carries the colour, and only the output lines."""
     from .keymap import Bindings, check_map
@@ -3261,6 +3309,7 @@ ALL = (
     notifications,
     notifications_99,
     output_viewer,
+    links_scan,
     decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,

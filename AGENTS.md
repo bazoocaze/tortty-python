@@ -82,6 +82,8 @@ The tortty_python/ package installs the `tortty-python` command and also runs as
   (in_flight/notifies) and the bar derived from a record — pure
 - tortty_python/osc99.py — `OSC 99` (kitty's identified notification): the
   assembler of pieces by id, the caps and the lifecycle commands — pure
+- tortty_python/links.py — the URL a child only printed: the scan over the rows,
+  the scheme list shared with the opener and the runs per row — pure
 - tortty_python/palette.py — cell colors/flags, xterm-256 palette (int and
   float), the per-tab Theme (P49: config colors + OSC 4/10-12), DEC charset
 - tortty_python/term.py — grid, cursor, VT parser; does not know GTK

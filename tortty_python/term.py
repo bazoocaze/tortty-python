@@ -14,6 +14,7 @@ from urllib.parse import unquote
 
 from . import notify, osc99
 from .graphics import Graphics
+from .links import SCHEMES as LINK_SCHEMES
 from .palette import (
     BLINK,
     BOLD,
@@ -421,7 +422,7 @@ DEFAULT_TITLE = "TorTTY (Python)"
 
 # Schemes Ctrl+click hands to xdg-open: the URI comes from the child, which does
 # not get to choose which desktop handler runs.
-LINK_SCHEMES = ("http://", "https://", "file://", "ftp://", "mailto:")
+# `links.SCHEMES`, imported above: the scanner and the opener share one list
 
 # Link table ceiling: a child inventing one URI per cell cannot grow it
 # without bound (the Rust LINK_MAX).
@@ -2372,6 +2373,17 @@ class Term:
     def row_text(self, y):
         return row_text(self.grid[y])
 
+    def _window(self, hist, live, off):
+        """The `rows` lines of a parallel pair (rows, wrapped) that are on screen."""
+        off = max(0, min(off, len(self.scrollback)))
+        if not off:
+            return live
+        if off >= self.rows:
+            # a window entirely inside the history is always `rows` lines
+            lo = len(hist) - off
+            return hist[lo : lo + self.rows]
+        return hist[-off:] + live[: self.rows - off]
+
     def visible_rows(self, off=0):
         """As `rows` linhas que estão na tela, com `off` linhas de histórico.
 
@@ -2379,18 +2391,11 @@ class Term:
         scrollback pra cima da grade — a tela é uma janela que desliza, sem
         mexer no cursor nem no que o app escreveu.
         """
-        off = max(0, min(off, len(self.scrollback)))
-        if not off:
-            return self.grid
-        sb = self.scrollback
-        if off >= self.rows:
-            # janela inteira dentro do histórico: sempre `rows` linhas (antes
-            # `grid[:rows-off]` com off > rows devolvia a lista inteira do
-            # scrollback, e o draw pintava off linhas — rolar para cima ficava
-            # linearmente mais lento)
-            lo = len(sb) - off
-            return sb[lo : lo + self.rows]
-        return sb[-off:] + self.grid[: self.rows - off]
+        return self._window(self.scrollback, self.grid, off)
+
+    def visible_wrapped(self, off=0):
+        """The soft-wrap flag of each row `visible_rows` returns (P137)."""
+        return self._window(self.sb_wrapped, self.row_wrapped, off)
 
     def anchored_view_off(self, anchor):
         """`view_off` que mantém a linha absoluta `anchor` no topo da visão.

@@ -38,6 +38,15 @@ when truly relevant. No table, italics, date or measurement number.
   `_NET_WM_PID` against the runner's PID.
 - **Injected `<Caps_Lock>` turns the lock on for real:** the next test comes
   out in uppercase. Turn it off with another one and check with `xset q`.
+- **A click under a WM needs the window, not the screen.** With `metacity` up,
+  the client window sits below a title bar, so a screen coordinate is off by it
+  and a drag lands on the wrong row (the selection appears two lines below where
+  the pointer was). `xdotool mousemove --window <xid> x y` lets the X server do
+  the translation; the `state` verb gives the xid. The first click after the
+  window loses the focus is taken by click-to-focus, so `xdotool windowactivate`
+  first, and real keys only arrive with a WM (without one, `keydown ctrl` never
+  reaches the app: use the socket's `keys` verb for chords and a WM for held
+  modifiers).
 - **A WM hint is a request that has to be withdrawn.** `set_urgency_hint(True)`
   sets the ICCCM urgency bit of `WM_HINTS`; the window manager is free to ignore
   it, and none of them clears it for you. A panel that paints "demands attention"

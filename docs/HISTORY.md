@@ -1257,3 +1257,15 @@ list was already keyed by `(source, id)`, so an update replaces its own entry.
 Measured on Xvfb: one held chunk shows nothing, `d=1` gives `build — falhou`,
 the same id again gives one entry `build passou`, and the replies read
 `i=0:p=?;p=title,body:o=always` and `i=1:p=alive;1`.
+
+### P137 — the URL nobody declared is a link too (2026-12-06)
+
+Most programs print the URL instead of sending `OSC 8`. `links.py` scans the
+visible rows when Ctrl is held or a click arrives (nothing per cell), joins a
+URL cut by the right edge through the soft wrap, trims the sentence's
+punctuation (`Foo_(bar)` keeps its bracket) and refuses a scheme alone or a host
+without a dot. One scheme list for the scanner and the opener. Measured on
+Xvfb: the underline is one line wide and exactly the URL (240 and 270 px, 24 and
+27 cells), it dies when Ctrl is released, and `Ctrl+click` hands
+`https://nuo.example/path` to `xdg-open` while the same click on blank text
+opens nothing.

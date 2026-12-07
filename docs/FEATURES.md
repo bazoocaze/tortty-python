@@ -352,6 +352,14 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   `Ctrl+Shift+C` copies (selection or viewport), `Ctrl+Shift+V` pastes, and the
   **middle button** pastes PRIMARY (X11 convention). The selection is reverse
   video. A click in `mc`/`vim` arrives as `CSI < b ; x ; y M/m`.
+- **A URL the child only printed is a link too** (`P137`): holding **Ctrl**
+  underlines every URL on screen — the declared `OSC 8` and the ones the program
+  just printed — and `Ctrl+click` hands it to `xdg-open`. Nothing is stored per
+  cell: the scan runs over the visible rows when asked. Only `https`, `http`,
+  `file`, `ftp` and `mailto` are links, the same list the opener uses, so an
+  underline never offers a click that would be refused; a trailing `.`/`,`/`)`
+  of the sentence is not part of it, a URL cut by the right edge is joined
+  through the soft wrap, and `OSC 8` wins where both exist.
 - **Click picks**: dragging selects cell by cell, **double click** selects the
   word (until white space, so a path comes out whole) and **triple click** the
   whole logical line — a line that broke softly is glued back and comes out
