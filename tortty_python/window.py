@@ -492,7 +492,13 @@ class Workspace:
         self.update_card()
 
     def clear_notif(self, view):
-        """Visitar a aba reconhece o aviso: tira o badge dela."""
+        """A visit acknowledges the notice: it takes the tab's badge away."""
+        # the visit also withdraws the WM's attention request (bug 31), and it
+        # goes before the return below: the tab that is in front is often not the
+        # one that was marked, and coming back to the window is the answer anyway
+        janela = self.win.get_window()
+        if janela is not None:
+            janela.set_urgency_hint(False)
         if view not in self._notif:
             return
         self._notif.discard(view)
@@ -1069,11 +1075,6 @@ class TorttyWindow(Gtk.Window):
         ws = self.current
         if ws is not None and ws.view is not None:
             ws.clear_notif(ws.view)
-        # the visit withdraws the urgency hint too: the WM decides whether to
-        # listen, and a hint nobody withdraws kept the task entry bold (bug 32)
-        gdkwin = self.get_window()
-        if gdkwin is not None:
-            gdkwin.set_urgency_hint(False)
         return False
 
     def on_view_bell(self, view):
@@ -1098,9 +1099,7 @@ class TorttyWindow(Gtk.Window):
         if notif is None:
             return
         gdkwin = self.get_window()
-        # the WM urgency hint is the panel's "pay attention": asking for it from
-        # a window that is already in front is asking yourself, and the bit, once
-        # set, is what paints the task entry bold until somebody withdraws it
+        # the WM hint is the panel's "pay attention": ask it only from behind
         na_frente = self.is_active()
         if not na_frente and gdkwin is not None:
             gdkwin.set_urgency_hint(True)  # behind: the WM decides to blink

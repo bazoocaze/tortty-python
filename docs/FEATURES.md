@@ -279,10 +279,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   guessed: the tab label and the card's name turn **bold yellow** (the whole
   name, because a lone dot was too discreet to be noticed), over the badge's
   background;
-  the window asks for urgency **while it is behind** and withdraws the request
-  as soon as it gets the focus back (a hint nobody withdraws leaves the desktop's
-  task entry bold), and when it is not in front the text also
-  goes to the desktop daemon (`org.freedesktop.Notifications`, D-Bus, silent
+  while the window is **behind** it asks for urgency and sends the text to the
+  desktop daemon; the request is withdrawn on the visit (a hint nobody withdraws
+  leaves the desktop's task entry bold) (`org.freedesktop.Notifications`, D-Bus, silent
   when there is none). The 8 s toast carries the text and the shade (green for
   information, yellow for a wait, red for an error), titled with the protocol it
   came from (`OSC 9`, `OSC 133`, …) so the box says where it was said, and only

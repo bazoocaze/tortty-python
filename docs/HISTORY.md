@@ -1201,8 +1201,9 @@ read before running a tool. What is a measurement number stays in
    selftest with the cwd in `/tmp` made it a temp file, which `t=t` is allowed to
    delete. The owner found it by running the installed `tortty-python --selftest`
    from `/tmp`. Fix: an absolute path chosen among the ones that are *not*
-   inside the temp dirs — `/var/tmp` first, `$HOME` second, because `$HOME` is
-   `/tmp` in a container and the first fix came back with the same bug there. A
+   inside the temp dirs — `/var/tmp` first, `$HOME` second, and neither counts
+   when it *is* the temp dir (`TMPDIR`), because `$HOME` is `/tmp` in a container
+   and the first fix came back with the same bug there. A
    relative path in a test inherits the meaning of the directory it is run from.
 31. **The task entry stayed bold after the notification was read.** `OSC 9` and
    friends asked the WM for attention (`set_urgency_hint(True)`) on every

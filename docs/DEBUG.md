@@ -45,7 +45,11 @@ when truly relevant. No table, italics, date or measurement number.
   what happened here for weeks (bug 31). The reading is one command:
   `xprop -id <xid> WM_HINTS` shows `The urgency hint bit is set` or not, and the
   `state` verb gives the xid. Ask for attention only when the window is behind,
-  and withdraw it on `focus-in`.
+  and withdraw it on the visit. What the panel paints in bold is usually
+  `_NET_WM_STATE_DEMANDS_ATTENTION`, which the WM derives from that bit and
+  removes on its own schedule: the client's half of the contract is the ICCCM
+  bit, and the state is the WM's to clear — measure both, under a real WM, when
+  the symptom comes back.
 
 ## Manual test tooling
 
