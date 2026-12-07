@@ -1231,12 +1231,12 @@ Full history: `git log --oneline` (the list of hashes is not kept by hand).
 
 ### P134 — Shift takes the mouse back from the child (2026-12-06)
 
-With `?1000`/`?1002`/`?1003` on, every button was the child's, so a drag over
-`htop` or `mc` selected nothing and only `Alt` (a block) escaped. The rule is
-the Rust's `escapes_child`: `Shift` takes any button (selection, menu, paste),
-`Alt` the left one alone. Measured with `xdotool` and a child that echoes what
-it receives: the plain drag delivers press and release, `Shift`/`Alt` deliver
-zero bytes and leave a selection. The same round exports `TERM_PROGRAM=tortty`.
+With `?1000`/`?1002`/`?1003` on, every button went to the child, with no
+modifier asked, so a drag over `htop` or `mc` selected nothing and `Alt` did not
+escape either. The rule is the Rust's `escapes_child`: `Shift` takes any button
+(selection, menu, paste), `Alt` the left one alone, and both were measured with
+`xdotool` and a child that echoes what it receives. The same round exports
+`TERM_PROGRAM=tortty`.
 
 ### P135 — a repeat raises the count, it does not restart the clock (2026-12-06)
 

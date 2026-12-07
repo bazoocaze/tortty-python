@@ -1339,7 +1339,13 @@ class TermView(Gtk.DrawingArea):
                 x = j
 
     def _scan_links(self):
-        """The URLs found in the visible rows (P137): `OSC 8` still wins."""
+        """The URLs found in the visible rows (P137): `OSC 8` still wins.
+
+        No cache on purpose: the scan is asked only while Ctrl is held and on a
+        click, and a line without a scheme costs one regex search (0.2 ms for a
+        whole screen); a cache keyed by the grid would miss on every line of
+        streaming output, which is exactly when it would be wanted.
+        """
         t = self.term
         rows = t.visible_rows(self.view_off)
         wrapped = t.visible_wrapped(self.view_off)

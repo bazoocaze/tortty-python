@@ -359,7 +359,8 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   `file`, `ftp` and `mailto` are links, the same list the opener uses, so an
   underline never offers a click that would be refused; a trailing `.`/`,`/`)`
   of the sentence is not part of it, a URL cut by the right edge is joined
-  through the soft wrap, and `OSC 8` wins where both exist.
+  through the soft wrap (one cut by the bottom of the screen is no link: the
+  rest of it is not on screen to be read), and `OSC 8` wins where both exist.
 - **Click picks**: dragging selects cell by cell, **double click** selects the
   word (until white space, so a path comes out whole) and **triple click** the
   whole logical line — a line that broke softly is glued back and comes out

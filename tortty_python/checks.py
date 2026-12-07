@@ -1018,8 +1018,8 @@ def notifications_99():
     # the pending map is capped: the oldest half-assembly leaves
     for i in range(osc99.PENDING_MAX + 1):
         t.feed("\x1b]99;i=p%d:d=0:p=title;t%d\x1b\\" % (i, i))
-    assert len(t.osc99.partial) == osc99.PENDING_MAX, len(t.osc99.partial)
-    assert "p0" not in t.osc99.partial, "the oldest pays for the newest"
+    assert len(t.osc99.pending()) == osc99.PENDING_MAX, t.osc99.pending()
+    assert "p0" not in t.osc99.pending(), "the oldest pays for the newest"
     # `p=close` retires by id, and dies with a half-assembly under it
     t.feed("\x1b]99;i=gone:p=title;see you\x1b\\")
     assert t.notifications.first().id == "gone"
@@ -1027,7 +1027,7 @@ def notifications_99():
     assert t.notifications.first().id != "gone", "close retires the entry"
     t.feed("\x1b]99;i=half:d=0:p=title;never\x1b\\")
     t.feed("\x1b]99;i=half:p=close;\x1b\\")
-    assert "half" not in t.osc99.partial, "close kills the assembly too"
+    assert "half" not in t.osc99.pending(), "close kills the assembly too"
     t.feed("\x1b]99;p=close;\x1b\\")  # no id: a no-op, by spec
     # the lifecycle that needs no click answers on the pty
     t.feed("\x1b]99;i=zz:p=title;alive?\x1b\\")
@@ -1056,35 +1056,48 @@ def notifications_99():
     assert len(iguais) == 1 and iguais[0].title == "second", iguais
 
 
+def toast_text():
+    """P135: the repeat counter is a suffix, and one arrival carries none."""
+    from . import notify
+
+    assert notify.toast_text("OSC 9", 1) == "OSC 9"
+    assert notify.toast_text("OSC 9", 0) == "OSC 9", "no arrival, no suffix"
+    assert notify.toast_text("OSC 9", 2) == "OSC 9  ×2"
+    assert notify.toast_text("OSC 9", 12) == "OSC 9  ×12"
+    # the separator is two spaces: the title is drawn as it came, and the count
+    # must not look like part of it
+    assert notify.toast_text("a  b", 3) == "a  b  ×3"
+
+
 def links_scan():
     """P137: a URL the child only printed, found over the visible rows."""
     from . import links
 
-    def um(texto, wrapped=False):
-        return [(texto, wrapped)]
+    def one(text, wrapped=False):
+        return [(text, wrapped)]
 
-    def achado(texto, wrapped=False):
-        achados = links.scan(um(texto, wrapped))
-        return achados[0].uri if achados else None
+    def found(text, wrapped=False):
+        hits = links.scan(one(text, wrapped))
+        return hits[0].uri if hits else None
 
-    assert achado("veja em https://exemplo.com/x agora") == "https://exemplo.com/x"
-    assert achado("HTTPS://A.COM/X") == "HTTPS://A.COM/X", "schemes are case-insensitive"
+    assert found("veja em https://exemplo.com/x agora") == "https://exemplo.com/x"
+    assert found("HTTPS://A.COM/X") == "HTTPS://A.COM/X", "schemes are case-insensitive"
     # punctuation that belongs to the sentence comes out
-    assert achado("fim https://a.com/x. depois") == "https://a.com/x"
-    assert achado("(http://a.com) no fim") == "http://a.com"
-    assert achado("Wiki en.wikipedia.org/wiki/Foo_(bar) x") is None
+    assert found("fim https://a.com/x. depois") == "https://a.com/x"
+    assert found("(http://a.com) no fim") == "http://a.com"
+    assert found("Wiki en.wikipedia.org/wiki/Foo_(bar) x") is None
     assert (
-        achado("Wiki https://pt.wikipedia.org/wiki/Foo_(bar) ok")
+        found("Wiki https://pt.wikipedia.org/wiki/Foo_(bar) ok")
         == "https://pt.wikipedia.org/wiki/Foo_(bar)"
     ), "a balanced bracket is part of the URL"
     # what is not an address is not underlined
-    assert achado("https:// sozinho") is None
-    assert achado("http://build within the network") is None
-    assert achado("xhttp://a.com nada") is None, "the character before must not be a word"
-    assert achado("mailto: sozinho") is None
-    assert achado("http://localhost:8080/x") == "http://localhost:8080/x"
-    assert achado("mailto:a@b.com ali") == "mailto:a@b.com"
-    assert achado("http://[::1]:80/x") == "http://[::1]:80/x", "IPv6 brackets are the authority"
+    assert found("https:// sozinho") is None
+    assert found("http://build within the network") is None
+    assert found("xhttp://a.com nada") is None, "the character before must not be a word"
+    assert found("mailto: sozinho") is None
+    assert found("http://localhost:8080/x") == "http://localhost:8080/x"
+    assert found("mailto:a@b.com ali") == "mailto:a@b.com"
+    assert found("http://[::1]:80/x") == "http://[::1]:80/x", "IPv6 brackets are the authority"
     # a URL cut by the right edge is one link through the soft wrap, and only then
     cortado = [("veja https://exemplo.co", True), ("m/x e pronto", False)]
     so = links.scan(cortado)
@@ -1094,14 +1107,25 @@ def links_scan():
     assert [
         lnk.uri for lnk in links.scan([("veja https://exemplo.co", False), ("m/x", False)])
     ] == ["https://exemplo.co"], "without the flag the two halves are two lines"
+    # a URL cut by the END of the buffer is no link: the rest of it may exist
+    # below, and opening half an address is worse than underlining nothing
+    assert links.scan([("veja https://exemplo.com/a/b", True)]) == [], "cut by the bottom"
+    assert found("veja https://exemplo.com/a/b", False) == "https://exemplo.com/a/b"
     # the ceiling, and the one scheme list the opener also reads
     muitas = [(" ".join(["https://a.com/x"] * (links.MAX_LINKS + 8)), False)]
     assert len(links.scan(muitas)) == links.MAX_LINKS
-    assert links.opens("HTTPS://x.com") and not links.opens("javascript:alert(1)")
     from . import term as modterm
 
-    assert modterm.LINK_SCHEMES is links.SCHEMES, "one list, two readers"
-    assert links.SCHEMES == modterm.LINK_SCHEMES
+    for uri in (
+        "https://x/y",
+        "HTTPS://X/Y",
+        "mailto:a@b",
+        "file://a.com/x",
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "http://build/x",
+    ):
+        assert modterm.link_allowed(uri) == links.opens(uri), uri
 
 
 def output_viewer():
@@ -3310,6 +3334,7 @@ ALL = (
     notifications_99,
     output_viewer,
     links_scan,
+    toast_text,
     decrqss,
     huge_osc_is_linear,
     dcs_is_consumed,

@@ -97,11 +97,6 @@ def _digit_of(ev):
     return None
 
 
-def _toast_text(titulo, n):
-    """The title, plus how many times the same words arrived (`×3`)."""
-    return titulo if n <= 1 else f"{titulo}  ×{n}"
-
-
 def _card_info(text):
     """Texto pequeno da segunda linha do cartão (a cor vem da classe .info)."""
     return "<small>" + GLib.markup_escape_text(text) + "</small>"
@@ -1176,7 +1171,7 @@ class TorttyWindow(Gtk.Window):
         if (titulo, detalhe) == self._toast_atual:
             # the same words again: raise the count and leave the clock alone
             self._toast_n += 1
-            self.toast_titulo.set_text(_toast_text(titulo, self._toast_n))
+            self.toast_titulo.set_text(notify.toast_text(titulo, self._toast_n))
             return
         for i, (t, d, *_rest, n) in enumerate(self._toast_queue):
             if (t, d) == (titulo, detalhe):
@@ -1196,7 +1191,7 @@ class TorttyWindow(Gtk.Window):
             self.toast_corpo.set_border_width(self._toast_pad)
         self._toast_atual = (titulo, detalhe)
         self._toast_n = n
-        self.toast_titulo.set_text(_toast_text(titulo, n))
+        self.toast_titulo.set_text(notify.toast_text(titulo, n))
         self.toast_detalhe.set_text(detalhe)
         if detalhe:
             self.toast_detalhe.show()

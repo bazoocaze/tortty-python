@@ -140,6 +140,11 @@ class Notif(NamedTuple):
         return self.text() or self.source.value
 
 
+def toast_text(title, n):
+    """The title of a toast, plus how many times those words arrived (`×3`)."""
+    return title if n <= 1 else f"{title}  ×{n}"
+
+
 class List:
     """The notifications of one terminal, newest first."""
 

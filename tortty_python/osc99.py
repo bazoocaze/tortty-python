@@ -33,7 +33,6 @@ class Outcome(NamedTuple):
     kind: str
     notif: Optional[notify.Notif] = None
     id: Optional[str] = None
-    why: str = ""
 
 
 class Assembler:
@@ -42,11 +41,15 @@ class Assembler:
     def __init__(self):
         self.partial = {}
 
+    def pending(self):
+        """The ids waiting for a continuation, oldest first."""
+        return tuple(self.partial)
+
     def feed(self, arg):
         """One `OSC 99` argument (`<meta>;<payload>`), one `Outcome`."""
         meta, sep, payload = arg.partition(";")
         if not sep:
-            return Outcome("refused", why="no payload section")
+            return Outcome("refused")  # no payload section
         ident, done, encoded, kind, saw_p, cmd = _read_meta(meta)
         # the commands ride on the metadata alone (their payload is empty by
         # spec): no caps and no assembly. A close also kills a half-assembled
@@ -61,13 +64,13 @@ class Assembler:
             return Outcome("ignored", id=ident)
         cap = ENCODED_MAX if encoded else PLAIN_MAX
         if len(payload) > cap:
-            return Outcome("refused", id=ident, why="payload over the cap")
+            return Outcome("refused", id=ident)  # payload over the cap
         if encoded:
             try:
                 raw = base64.b64decode(payload + "=" * (-len(payload) % 4), validate=False)
                 text = raw.decode("utf-8")
             except (binascii.Error, ValueError):
-                return Outcome("refused", id=ident, why="bad base64 payload")
+                return Outcome("refused", id=ident)  # bad base64 payload
         else:
             text = payload
         # without an id there is nothing to assemble with: the spec forbids

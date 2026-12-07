@@ -222,8 +222,8 @@ when it opens, the window shows a security warning toast with the socket path.
   `cmd_status` (the last `133;D` exit status) and `cmd_secs` (the last `C`..`D`
   wait), `toast` (title, detail and how many times those words arrived, `n` — a
   repeat raises the count and does not restart the clock) and `toast_queue` (how
-  many wait behind it), `notif_pending` (badges waiting for a visit, **every** workspace) and
-  `notif_pending_ws` (the current one only), `view_off`,
+  many wait behind it), `notif_pending` (badges waiting for a visit, in
+  **every** workspace) and `notif_pending_ws` (the current one only), `view_off`,
   `pin`, `sync`, `scrolled`, `scrollback`, tabs, workspaces, configuration,
   errors, `focus` (class and name of the widget holding the keyboard focus — the
   terminal only receives keys with the focus on the view), and the grid metrics (`advance`, `cell`, `dpi`, `padding`, `font`,

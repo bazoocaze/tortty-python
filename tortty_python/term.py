@@ -12,9 +12,8 @@ from array import array
 from typing import NamedTuple
 from urllib.parse import unquote
 
-from . import notify, osc99
+from . import links, notify, osc99
 from .graphics import Graphics
-from .links import SCHEMES as LINK_SCHEMES
 from .palette import (
     BLINK,
     BOLD,
@@ -420,9 +419,9 @@ _CSI_RE = re.compile(r"\x1b\[([0-9;:?]*)([\x40-\x7e])")
 # the title came from the child.
 DEFAULT_TITLE = "TorTTY (Python)"
 
-# Schemes Ctrl+click hands to xdg-open: the URI comes from the child, which does
-# not get to choose which desktop handler runs.
-# `links.SCHEMES`, imported above: the scanner and the opener share one list
+# Schemes Ctrl+click hands to xdg-open (the URI comes from the child, which does
+# not get to choose which desktop handler runs) are the scanner's own list:
+# `link_allowed` just asks `links.opens`, so there is one rule and one reader.
 
 # Link table ceiling: a child inventing one URI per cell cannot grow it
 # without bound (the Rust LINK_MAX).
@@ -433,8 +432,8 @@ MARKS_MAX = 3
 
 
 def link_allowed(uri):
-    """Only the known schemes go to xdg-open."""
-    return uri.lower().startswith(LINK_SCHEMES)
+    """Only the known schemes go to xdg-open: the scanner's list decides."""
+    return links.opens(uri)
 
 
 def _invisible(c):

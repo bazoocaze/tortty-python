@@ -84,10 +84,15 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   marks are read (P93) and the exit status of the last command reaches the tab
   label (P103).
 - **The URL scan wants an address, and a `file:` one needs a host**: a scheme
-  alone, `http://build` (a name only inside somebody's network) and any host
-  without a dot are not links — `file:///etc/hosts` therefore is not underlined
-  either, because the rule asks for a host in every scheme (the Rust's
-  `links::valid`, kept as it is).
+  alone and `http://build` (a name only inside somebody's network) are not
+  links; outside `mailto:`, the host needs a dot or to be `localhost`, so
+  `file:///etc/hosts` is not underlined either (the Rust's `links::valid`,
+  kept as it is).
+- **The underline counts characters, and a combining mark is its own**: the
+  scan reads the row's text, so a row holding one cell with a mark shifts every
+  column after it by one — the underline starts one cell late and the click asks
+  the wrong cell (the search highlights have the same skew). A row printed
+  without marks, which is nearly all of them, is exact.
 - **`OSC 99` covers the half that needs no click**: the pieces are assembled by
   id, a repeat updates its own entry, and `p=close`/`p=alive`/`p=?` are answered
   — but the click side (`a=report`, `c=1`, buttons, icons) needs a click surface
