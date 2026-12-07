@@ -1200,8 +1200,18 @@ read before running a tool. What is a measurement number stays in
    relative name, so the file landed in whatever the cwd was — and running the
    selftest with the cwd in `/tmp` made it a temp file, which `t=t` is allowed to
    delete. The owner found it by running the installed `tortty-python --selftest`
-   from `/tmp`. Fix: the path is absolute, under `$HOME`. A relative path in a
-   test inherits the meaning of the directory it is run from.
+   from `/tmp`. Fix: an absolute path chosen among the ones that are *not*
+   inside the temp dirs — `/var/tmp` first, `$HOME` second, because `$HOME` is
+   `/tmp` in a container and the first fix came back with the same bug there. A
+   relative path in a test inherits the meaning of the directory it is run from.
+31. **The task entry stayed bold after the notification was read.** `OSC 9` and
+   friends asked the WM for attention (`set_urgency_hint(True)`) on every
+   arrival, and nothing ever withdrew the request; a panel paints a window that
+   demands attention in bold, so the entry stayed bold long after the notice was
+   seen (and it was asked even from the window in front). Measured with `xprop
+   -id <xid> WM_HINTS`: the urgency bit was set before the visit and still set
+   after the focus came back. Fix: asked only while the window is behind, and
+   withdrawn on `focus-in`, together with the tab mark.
 
 
 ## Git and repository origin

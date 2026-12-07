@@ -38,6 +38,14 @@ when truly relevant. No table, italics, date or measurement number.
   `_NET_WM_PID` against the runner's PID.
 - **Injected `<Caps_Lock>` turns the lock on for real:** the next test comes
   out in uppercase. Turn it off with another one and check with `xset q`.
+- **A WM hint is a request that has to be withdrawn.** `set_urgency_hint(True)`
+  sets the ICCCM urgency bit of `WM_HINTS`; the window manager is free to ignore
+  it, and none of them clears it for you. A panel that paints "demands attention"
+  as bold text keeps the entry bold until the client says otherwise — which is
+  what happened here for weeks (bug 31). The reading is one command:
+  `xprop -id <xid> WM_HINTS` shows `The urgency hint bit is set` or not, and the
+  `state` verb gives the xid. Ask for attention only when the window is behind,
+  and withdraw it on `focus-in`.
 
 ## Manual test tooling
 

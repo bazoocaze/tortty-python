@@ -1069,6 +1069,11 @@ class TorttyWindow(Gtk.Window):
         ws = self.current
         if ws is not None and ws.view is not None:
             ws.clear_notif(ws.view)
+        # the visit withdraws the urgency hint too: the WM decides whether to
+        # listen, and a hint nobody withdraws kept the task entry bold (bug 32)
+        gdkwin = self.get_window()
+        if gdkwin is not None:
+            gdkwin.set_urgency_hint(False)
         return False
 
     def on_view_bell(self, view):
@@ -1093,12 +1098,16 @@ class TorttyWindow(Gtk.Window):
         if notif is None:
             return
         gdkwin = self.get_window()
-        if gdkwin is not None:
-            gdkwin.set_urgency_hint(True)  # the WM decides whether to blink
-        if not self.is_active() and notif.text():
+        # the WM urgency hint is the panel's "pay attention": asking for it from
+        # a window that is already in front is asking yourself, and the bit, once
+        # set, is what paints the task entry bold until somebody withdraws it
+        na_frente = self.is_active()
+        if not na_frente and gdkwin is not None:
+            gdkwin.set_urgency_hint(True)  # behind: the WM decides to blink
+        if not na_frente and notif.text():
             self.notify_desktop(notif.label())  # P74: behind, the daemon says it
         ws = self.current
-        olhando = ws is not None and view is ws.view and self.is_active()
+        olhando = ws is not None and view is ws.view and na_frente
         if olhando:
             ws.flash_tab(view)  # echo: somebody is watching, so it flashes
         else:
