@@ -69,6 +69,11 @@ GDK_BUTTONS = {1: LEFT, 2: MIDDLE, 3: RIGHT, 8: BACK, 9: FORWARD}
 GDK_WHEEL = {4: WHEEL_UP, 5: WHEEL_DOWN, 6: WHEEL_LEFT, 7: WHEEL_RIGHT}
 
 
+def escapes_child(button, shift, alt):
+    """Shift takes any button back from the child; Alt takes the left one."""
+    return shift or (alt and button == LEFT)
+
+
 def mods_from_state(shift, alt, ctrl):
     """Monta os bits de modificador do protocolo."""
     return (MOD_SHIFT if shift else 0) | (MOD_ALT if alt else 0) | (MOD_CTRL if ctrl else 0)

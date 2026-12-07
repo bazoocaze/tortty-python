@@ -1228,3 +1228,12 @@ hashes**: those of the origin repository do not exist here nor on GitHub, and th
 old messages still say `pyterm`. `520447b` is the rename to `bzmux`.
 
 Full history: `git log --oneline` (the list of hashes is not kept by hand).
+
+### P134 — Shift takes the mouse back from the child (2026-12-06)
+
+With `?1000`/`?1002`/`?1003` on, every button was the child's, so a drag over
+`htop` or `mc` selected nothing and only `Alt` (a block) escaped. The rule is
+the Rust's `escapes_child`: `Shift` takes any button (selection, menu, paste),
+`Alt` the left one alone. Measured with `xdotool` and a child that echoes what
+it receives: the plain drag delivers press and release, `Shift`/`Alt` deliver
+zero bytes and leave a selection. The same round exports `TERM_PROGRAM=tortty`.

@@ -97,7 +97,8 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   letter through NFC (`~`+`a` → `ã`); dead key + space emits the isolated
   character (`~`, `^`, `` ` ``...), the X11 convention.
 - **256 colors** (`TERM=xterm-256color`): full xterm palette (16 base +
-  6×6×6 cube + 24 grays).
+  6×6×6 cube + 24 grays); the child also finds `COLORTERM=truecolor` and
+  `TERM_PROGRAM=tortty`, so a prompt or a plugin can tell where it is running.
 - **24-bit truecolor** (`38;2;r;g;b`/`48;2;…`, and the form with `:`): the RGB
   stays in the cell marked in bit 24, with no allocated color table — `vim` with
   `termguicolors`, `bat`, gradients in text come out with the exact color.
@@ -341,7 +342,9 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   reused. Colored bar/status background is not cut along with the white space.
 - **Mouse**: reports to the app when it asks (`?1000` click, `?1002`
   drag, `?1003` movement, `?1006` SGR coordinates, `?1016` the same shape with
-  pixel coordinates, `?1004` focus), and outside
+  pixel coordinates, `?1004` focus), and **`Shift` takes any button back** from
+  the child (the selection on the left, the menu on the right, the paste in the
+  middle) while `Alt` takes the left one alone, as a block; outside
   those modes it does **local selection** by dragging — and it becomes a copy:
   `Ctrl+Shift+C` copies (selection or viewport), `Ctrl+Shift+V` pastes, and the
   **middle button** pastes PRIMARY (X11 convention). The selection is reverse

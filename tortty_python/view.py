@@ -396,6 +396,8 @@ class TermView(Gtk.DrawingArea):
             # sem COLORTERM o app acha que só há 256 cores e arredonda o RGB
             # para o cubo: era isto que fazia cor "não bater" com o kitty
             os.environ["COLORTERM"] = "truecolor"
+            # who is this terminal: prompts and plugins read TERM_PROGRAM
+            os.environ["TERM_PROGRAM"] = "tortty"
             os.environ["SHELL"] = self.shell
             try:
                 os.execlp("sh", "sh", "-c", cmd)
@@ -1964,7 +1966,9 @@ class TermView(Gtk.DrawingArea):
             uri = self._cell_uri(row, col)
             if uri and self.open_link(uri):
                 return True
-        if t.mouse_mode and btn is not None:
+        shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
+        alt = bool(ev.state & Gdk.ModifierType.MOD1_MASK)
+        if t.mouse_mode and btn is not None and not mouse.escapes_child(btn, shift, alt):
             # o app quer saber do mouse: nada de seleção local. Ele desenha o
             # vivo, então o clique no histórico não significa nada para ele —
             # daí voltar pro vivo antes de reportar (B16)
@@ -1991,7 +1995,7 @@ class TermView(Gtk.DrawingArea):
             # NÃO volta pro vivo: o arrasto é justamente para copiar dali (B16)
             self.clear_selection()
             # Alt+arrasto = bloco (P61), como no Rust
-            self.sel_block = bool(ev.state & Gdk.ModifierType.MOD1_MASK)
+            self.sel_block = alt
             self.press_anchor = t.anchor_at(self.view_off, row, col)
             self.press_at = (ev.x, ev.y)
             self.dragging = True

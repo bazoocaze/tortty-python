@@ -1988,6 +1988,14 @@ def mouse_modes_and_sgr():
     assert mouse.encode(mouse.LEFT, 0, 0, True, sgr=True) == "\x1b[<0;1;1M"
     assert mouse.encode(mouse.LEFT, 4, 2, False, sgr=True) == "\x1b[<0;5;3m"
     assert mouse.encode(mouse.LEFT, 0, 0, True) == ("\x1b[M" + chr(32) + chr(33) + chr(33))
+    # B88: with the mouse mode on, Shift takes any button back from the child
+    # and Alt takes the left one -- the rule is pure, so it is pinned here
+    for btn in (mouse.LEFT, mouse.MIDDLE, mouse.RIGHT):
+        assert mouse.escapes_child(btn, True, False), btn
+    assert mouse.escapes_child(mouse.LEFT, False, True), "Alt draws a block"
+    assert not mouse.escapes_child(mouse.RIGHT, False, True), "Alt is not the menu's"
+    assert not mouse.escapes_child(mouse.MIDDLE, False, True)
+    assert not mouse.escapes_child(mouse.LEFT, False, False), "the plain drag is the child's"
 
 
 def origin_mode():
