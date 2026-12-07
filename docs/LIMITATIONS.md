@@ -83,6 +83,12 @@ Accepted or still unresolved limitations. Planned work lives in `BACKLOG.md`
   shell that emits it — the app does not ship shell integration. `OSC 133`
   marks are read (P93) and the exit status of the last command reaches the tab
   label (P103).
+- **`OSC 99` covers the half that needs no click**: the pieces are assembled by
+  id, a repeat updates its own entry, and `p=close`/`p=alive`/`p=?` are answered
+  — but the click side (`a=report`, `c=1`, buttons, icons) needs a click surface
+  and a way to find the tab that owns an id, so those keys are ignored, as are
+  the filtering ones. A body longer than `FIELD_MAX` is cut and its line breaks
+  are cleaned with the other control characters: one entry, one line.
 - **Notifications go to the daemon only when the window is behind**: `OSC 9`
   and `777;notify` reach `org.freedesktop.Notifications` when the window is not
   active (and stay silent when there is no daemon); there is no per-app

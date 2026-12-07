@@ -12,7 +12,7 @@ from array import array
 from typing import NamedTuple
 from urllib.parse import unquote
 
-from . import notify
+from . import notify, osc99
 from .graphics import Graphics
 from .palette import (
     BLINK,
@@ -623,6 +623,7 @@ class Term:
         # `(source, id)`, and the counter the host watches. The text lives in the
         # list; `notifs` only says something arrived.
         self.notifications = notify.List()
+        self.osc99 = osc99.Assembler()  # P136: the half-assembled `OSC 99`
         self.notifs = 0
         # what the program reports it is doing; the bar is DERIVED from it
         # (`progress` below), so no percentage is stored twice
@@ -2050,6 +2051,8 @@ class Term:
             self._osc_mark(o[4:])
         elif o.startswith("777;"):
             self._osc_notify777(o[4:])
+        elif o.startswith("99;") or o == "99":
+            self._osc_notify99(o[3:] if o.startswith("99;") else "")
         elif o.startswith("1337;File="):
             # iTerm2 inline image (P84): the cursor goes below the picture
             cw, ch = self.cell_size
@@ -2264,6 +2267,30 @@ class Term:
         """The newest entry's label: what a surface with one line shows."""
         first = self.notifications.first()
         return "" if first is None else first.label()
+
+    def _osc_notify99(self, arg):
+        """`OSC 99` (P136): the assembler decides, and two commands answer."""
+        out = self.osc99.feed(arg)
+        if out.kind == "notify":
+            self.notify(out.notif)
+        elif out.kind == "close":
+            if out.id is not None:  # no id is a no-op, by spec
+                self.notifications.remove(notify.Source.OSC99, out.id)
+        elif out.kind == "alive":
+            live = [
+                e.id
+                for e in self.notifications.entries
+                if e.source is notify.Source.OSC99 and e.id is not None
+            ]
+            self.child_out += b"\x1b]99;i=%s:p=alive;%s\x1b\\" % (
+                (out.id or "0").encode(),
+                ",".join(live).encode(),
+            )
+        elif out.kind == "query":
+            self.child_out += b"\x1b]99;i=%s:p=?;%s\x1b\\" % (
+                (out.id or "0").encode(),
+                osc99.SUPPORT.encode(),
+            )
 
     def _osc_stat(self, code, pct):
         """`OSC 9;4`: the form feeds the record the bar and the list read.

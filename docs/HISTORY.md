@@ -1245,3 +1245,15 @@ box told nobody how often it happened. Now the arrival counts: the title gains
 `×N` while the clock keeps running, and the count travels with a queued entry.
 Read from the new `state.toast` (`title`, `detail`, `n`) and `toast_queue`;
 captured on `Xvfb` with four identical `OSC 9` — one box, `OSC 9  ×4`.
+
+### P136 — `OSC 99`, the notification that knows its own name (2026-12-06)
+
+Kitty's identified notification: pieces joined under `i` while `d=0` (Base64
+under `e=1`), the payload capped at 2048/4096 bytes, the assembled whole capped
+too and 16 half-assemblies at most (the oldest pays). `p=close` retires the
+entry and the assembly, `p=alive` and `p=?` reply on the pty; `p=icon`/`p=buttons`
+and the click lifecycle are ignored, as the Rust does. `osc99.py` is pure; the
+list was already keyed by `(source, id)`, so an update replaces its own entry.
+Measured on Xvfb: one held chunk shows nothing, `d=1` gives `build — falhou`,
+the same id again gives one entry `build passou`, and the replies read
+`i=0:p=?;p=title,body:o=always` and `i=1:p=alive;1`.

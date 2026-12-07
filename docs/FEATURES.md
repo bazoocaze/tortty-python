@@ -270,7 +270,10 @@ pending: [BACKLOG.md](BACKLOG.md); dated record: [HISTORY.md](HISTORY.md).
   keys. It works in the main buffer only (a full-screen app draws its own
   screen), and the selection is cell by cell, the same one the mouse makes.
 - **One notification list, every source** (`P132`): the BEL (`bell visual`),
-  `OSC 9`, `777;notify`, `9;4` in a final state and a command that ran too long
+  `OSC 9`, `777;notify`, `OSC 99` (kitty's identified notification: pieces
+  joined under `i` while `d=0`, Base64 under `e=1`, caps on the payload and on
+  the half-assembled ones, `p=close` retires, `p=alive`/`p=?` answer on the
+  pty), `9;4` in a final state and a command that ran too long
   all enter the **same bounded list** (8 entries, keyed by source and id, so a
   program updating one thing occupies one entry, not eight; title and body stay
   apart, fields cleaned and capped). One arrival moves one counter, and

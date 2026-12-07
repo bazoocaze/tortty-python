@@ -981,6 +981,81 @@ def notifications():
     assert modterm._dur_text(65) == "1m 05s", modterm._dur_text(65)
 
 
+def notifications_99():
+    """P136: `OSC 99` assembles what the child sends by id, not by escape."""
+    from . import notify, osc99
+
+    t = Term(cols=20, rows=5)
+    t.feed("\x1b]99;;Hello world\x1b\\")  # no `p` at all: the payload is a title
+    n = t.notifications.first()
+    assert (n.source, n.title, n.body, n.id) == (notify.Source.OSC99, "Hello world", None, None), n
+    t.feed("\x1b]99;p=body;This is cool\x1b\\")
+    assert t.notifications.first().body == "This is cool", t.notifications.first()
+    # chunks under one id: held until `d=1`, then one notification with both
+    t.feed("\x1b]99;i=7:d=0:p=title;big \x1b\\")
+    t.feed("\x1b]99;i=7:d=0:p=title;title and \x1b\\")
+    assert t.notifications.first().id is None, "a held chunk shows nothing"
+    t.feed("\x1b]99;i=7:d=1:p=body;long body\x1b\\")
+    n = t.notifications.first()
+    # the pieces join before the list cleans, so the split word survives whole;
+    # the trailing space is the list's trim, exactly as in the Rust
+    assert (n.id, n.title, n.body) == ("7", "big title and", "long body"), n
+    # the assembly is spent: the same id starts a fresh one
+    t.feed("\x1b]99;i=7:p=title;fresh\x1b\\")
+    assert t.notifications.first().title == "fresh", t.notifications.first()
+    assert len(t.notifications) <= notify.LIST_MAX
+    # base64, unpadded, and the cap of the encoded payload
+    t.feed("\x1b]99;e=1;YWJjZA\x1b\\")
+    assert t.notifications.first().title == "abcd", t.notifications.first()
+    antes = len(t.notifications)
+    t.notify(notify.Notif(notify.Source.OSC99, id="marker", title="marker"))
+    t.feed("\x1b]99;e=1;" + "A" * (osc99.ENCODED_MAX + 4) + "\x1b\\")
+    assert t.notifications.first().title == "marker", "an oversized payload is refused"
+    t.feed("\x1b]99;" + "x" * (osc99.PLAIN_MAX + 1) + "\x1b\\")
+    assert t.notifications.first().title == "marker", "the plain cap holds too"
+    assert t.notifications.remove(notify.Source.OSC99, "marker")
+    assert len(t.notifications) == antes
+    # the pending map is capped: the oldest half-assembly leaves
+    for i in range(osc99.PENDING_MAX + 1):
+        t.feed("\x1b]99;i=p%d:d=0:p=title;t%d\x1b\\" % (i, i))
+    assert len(t.osc99.partial) == osc99.PENDING_MAX, len(t.osc99.partial)
+    assert "p0" not in t.osc99.partial, "the oldest pays for the newest"
+    # `p=close` retires by id, and dies with a half-assembly under it
+    t.feed("\x1b]99;i=gone:p=title;see you\x1b\\")
+    assert t.notifications.first().id == "gone"
+    t.feed("\x1b]99;i=gone:p=close;\x1b\\")
+    assert t.notifications.first().id != "gone", "close retires the entry"
+    t.feed("\x1b]99;i=half:d=0:p=title;never\x1b\\")
+    t.feed("\x1b]99;i=half:p=close;\x1b\\")
+    assert "half" not in t.osc99.partial, "close kills the assembly too"
+    t.feed("\x1b]99;p=close;\x1b\\")  # no id: a no-op, by spec
+    # the lifecycle that needs no click answers on the pty
+    t.feed("\x1b]99;i=zz:p=title;alive?\x1b\\")
+    t.child_out.clear()
+    t.feed("\x1b]99;i=zz:p=alive;\x1b\\")
+    vivos = [
+        e.id
+        for e in t.notifications.entries
+        if e.source is notify.Source.OSC99 and e.id is not None
+    ]
+    assert t.child_out == ("\x1b]99;i=zz:p=alive;%s\x1b\\" % ",".join(vivos)).encode(), t.child_out
+    t.child_out.clear()
+    t.feed("\x1b]99;p=?;\x1b\\")  # no id: the echo is `0`
+    assert t.child_out == ("\x1b]99;i=0:p=?;%s\x1b\\" % osc99.SUPPORT).encode(), t.child_out
+    # a piece this terminal has no surface for, and an escape with no payload
+    # section: both silent, neither raises nor answers
+    t.child_out.clear()
+    n, antes = t.notifs, len(t.notifications)
+    t.feed("\x1b]99;p=icon;iVBORw0KGgo=\x1b\\")
+    t.feed("\x1b]99\x1b\\")
+    assert (t.notifs, len(t.notifications), t.child_out) == (n, antes, bytearray()), "silent"
+    # one id is one entry: an update replaces what was there
+    t.feed("\x1b]99;i=up:p=title;first\x1b\\")
+    t.feed("\x1b]99;i=up:p=title;second\x1b\\")
+    iguais = [e for e in t.notifications.entries if e.id == "up"]
+    assert len(iguais) == 1 and iguais[0].title == "second", iguais
+
+
 def output_viewer():
     """P129: the range's dump carries the colour, and only the output lines."""
     from .keymap import Bindings, check_map
@@ -3184,6 +3259,7 @@ ALL = (
     progress_show,
     progress_ink,
     notifications,
+    notifications_99,
     output_viewer,
     decrqss,
     huge_osc_is_linear,
