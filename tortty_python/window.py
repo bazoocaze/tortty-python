@@ -125,7 +125,7 @@ def _aplica_barra(bar, prog):
     classe, frac = style.progress_ink(prog)
     bar.set_fraction(frac)
     ctx = bar.get_style_context()
-    for cls in ("prog-ok", "prog-err", "prog-pause", "prog-indet"):
+    for cls in ("prog-ok", "prog-pause", "prog-indet"):
         ctx.remove_class(cls)
     ctx.add_class(classe)
 
@@ -402,7 +402,7 @@ class Workspace:
         return False
 
     def set_tab_label(self, view, label=None):
-        """Rótulo da aba: prefixo colorido (P103/P65) + título, e o tooltip.
+        """Rótulo da aba: prefixo do progresso (P65) + título, e o tooltip.
 
         `set_tab_label_text` TROCARIA o widget do rótulo (e com ele o EventBox do
         clique do meio), então mexe no Label guardado. O prefixo vai em markup
@@ -771,6 +771,10 @@ class TorttyWindow(Gtk.Window):
         # o tamanho padrão (medido: salvava 980x640 com a janela em 920x610)
         self.connect("configure-event", self.on_configure)
         self.connect("window-state-event", self.on_window_state)
+        # getting the focus back is a visit: a notice that arrived on the tab in
+        # front while the window was behind marked it, and nothing else would
+        # take the mark away until the user touched a tab (P132)
+        self.connect("focus-in-event", self.on_focus_in)
         self.connect("destroy", self.on_destroy)
         # a view trata e retorna True (o sinal não sobe); este handler é a
         # rede pra quando o foco NÃO está numa sessão (cartão da lateral,
@@ -840,6 +844,7 @@ class TorttyWindow(Gtk.Window):
                 for n in (t.notifications.entries if t else [])
             ],
             "cmd_secs": t.cmd_secs if t else None,  # P130: the last command's C..D
+            "cmd_status": t.cmd_status if t else None,  # P103: the last D status
             "notify_secs": self.shell_notify_secs,  # P130: the key that decides
             "progress": list(t.progress) if t and t.progress else None,  # P131
             "notif_pending": sum(len(w._notif) for w in self.workspaces),
@@ -1058,6 +1063,13 @@ class TorttyWindow(Gtk.Window):
             label.override_font(d)
         self._toast_pad = None  # a meia altura da fonte mudou: remede no 1º show
 
+    def on_focus_in(self, _widget, _event):
+        """Getting the focus back acknowledges the tab in front (`P132`)."""
+        ws = self.current
+        if ws is not None and ws.view is not None:
+            ws.clear_notif(ws.view)
+        return False
+
     def on_view_bell(self, view):
         """The app's BEL (P34): `bell visual` becomes a notification, `audible` beeps.
 
@@ -1082,7 +1094,7 @@ class TorttyWindow(Gtk.Window):
         gdkwin = self.get_window()
         if gdkwin is not None:
             gdkwin.set_urgency_hint(True)  # the WM decides whether to blink
-        if not self.is_active():
+        if not self.is_active() and notif.text():
             self.notify_desktop(notif.label())  # P74: behind, the daemon says it
         ws = self.current
         olhando = ws is not None and view is ws.view and self.is_active()

@@ -378,6 +378,19 @@ def _end_of_content(row):
     return 0
 
 
+# what survives a RIS: the host's configuration and what it is reading. The
+# command bookkeeping (`cmd_status`, `cmd_t0`, `cmd_secs`) is NOT here: it hangs
+# from the `133;C`/`D` marks, and a reset that kept half a pair would report a
+# duration that never happened.
+_RESET_KEEP = (
+    "scrollback_limit",
+    "shell_notify_secs",
+    "notifications",
+    "notifs",
+    "stat",
+)
+
+
 def _dur_text(secs):
     """How long a command took: one decimal below a minute, minutes past it."""
     if secs < 60:
@@ -702,14 +715,21 @@ class Term:
         return (row.ch[x], fg, bg, fl, row_link(row, x))
 
     def reset(self):
-        """RIS (ESC c): clears everything, keeps the size and the history cap."""
+        """RIS (ESC c): clears the screen and the parser, not the host's books."""
         cols, rows, gen = self.cols, self.rows, self.abs_gen + 1
-        limit = self.scrollback_limit  # o teto é configuração, não estado do app
+        # configuration and bookkeeping, not terminal state: a child that sends
+        # RIS (`tput reset`, a stray `mc`) must not throw away what the host
+        # injected, nor rewind the arrival counter the host follows (a RIS that
+        # zeroes it is the trap the Rust paid for: the host's `!=` never settles)
+        guarda = {k: getattr(self, k) for k in _RESET_KEEP}
+        medida = self.graphics.measure
         hist = self.hist_gen
         self.__init__(cols, rows)
         self.abs_gen = gen
         self.hist_gen = hist
-        self.scrollback_limit = limit
+        self.graphics.measure = medida  # P90: the inline-image size hook
+        for k, v in guarda.items():
+            setattr(self, k, v)
 
     def resize(self, cols, rows):
         """Resizes: reflows the main buffer.
@@ -2264,8 +2284,15 @@ class Term:
         antes = self.stat
         self.stat = notify.Record(estado, None if code == 3 else pct)
         if self.stat != antes and notify.notifies(estado):
+            # one entry for the channel, replaced on every final state: a build
+            # that fails twice is one piece of news, not two (P132)
             self.notify(
-                notify.Notif(notify.Source.PROGRESS, body=estado.value, shade=notify.shade(estado))
+                notify.Notif(
+                    notify.Source.PROGRESS,
+                    id="state",
+                    body=estado.value,
+                    shade=notify.shade(estado),
+                )
             )
 
     def _osc_notify777(self, arg):

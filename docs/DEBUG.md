@@ -198,7 +198,8 @@ when it opens, the window shows a security warning toast with the socket path.
 - `{"cmd": "state"}` — pid, window `xid`, grid, cursor, title, `notifs`
   (arrivals in the tab in front), `last_notif` and `notifs_list` (the tab's
   notification list with source, id, title, body, label and shade) and
-  `notif_pending` (badges waiting for a visit, **every** workspace) and
+  `cmd_status` (the last `133;D` exit status) and `cmd_secs` (the last `C`..`D`
+  wait), `notif_pending` (badges waiting for a visit, **every** workspace) and
   `notif_pending_ws` (the current one only), `view_off`,
   `pin`, `sync`, `scrolled`, `scrollback`, tabs, workspaces, configuration,
   errors, `focus` (class and name of the widget holding the keyboard focus — the
@@ -323,11 +324,14 @@ name, not to the object.
   the key to `copy_key` and nothing reaches the child (that is the point of a
   mode). A probe that types and sees nothing arrive should check whether the
   mode is still on — `Ctrl+Shift+Space` toggles it, `Esc` leaves.
-- **`OSC 133` needs a shell that speaks it**: to see the status on the tab, the
-  child has to print the sequences itself. The shortest way to test by hand is a
-  `--cmd` that prints them (P103): `133;A`, then `133;C`, then `133;D;<n>` — the
-  prefix on the label reads `✓` for 0 and `✗<n>` for the rest. Without the
-  sequence, `Term.cmd_status` stays None and the label is clean.
+- **`OSC 133` needs a shell that speaks it**: the child has to print the
+  sequences itself. The shortest way to test by hand is a `--cmd` that prints
+  them: `133;A`, then `133;C`, then `133;D;<n>`. What it produces is *not* a mark
+  on the tab label any more (that glyph went away with the notification rework):
+  the `D` status lands in `state.cmd_status`, and the `C`..`D` wait lands in
+  `state.cmd_secs` — a wait at or above `shell_notify_secs` becomes an entry in
+  the tab's list, which the `notifications` verb prints. Without the sequences,
+  `cmd_status` stays None and the list does not grow.
 - **An image that does not repaint is the surface cache, not the protocol.** The
   view keeps one cairo surface per image id, so every bitmap change bumps
   `Image.stamp` (`P102`) and the cache compares it; forget the `touch()` in a new

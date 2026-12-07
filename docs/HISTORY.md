@@ -992,6 +992,17 @@ one arrival: flash, or a mark that waits, read as **bold yellow** on the tab and
 on the card (a lone dot was too discreet), with the toast carrying the shade.
 
 
+### P132 — what the review of the delivery found (2026-12-05)
+
+A sub-agent read the four commits. Four were real: `RIS` rebuilt the `Term` and
+threw away what the host injects (`shell_notify_secs`, the image size hook) and
+rewound the arrival counter -- the trap the Rust already paid for; a final `9;4`
+state was unkeyed, so a build failing twice left two identical entries; the
+visual bell went to the desktop daemon as the word `BEL`; and `FEATURES.md`
+promised a `cmd_status` the socket did not expose. Docs that still described the
+dead `✓/✗` glyph were rewritten; `focus-in` now acknowledges the tab in front.
+
+
 ## Bugs found and fixed (useful history)
 
 All of them were found with measurement, not by reading — the method is worth

@@ -954,6 +954,31 @@ def notifications():
     assert t.notifs == 1 and t.last_notification() == "BEL"
     t.push_notification(notify.Source.BELL)
     assert t.notifs == 2 and len(t.notifications) == 1, "the BEL keeps one entry"
+    # a final `9;4` state is one entry per channel, not one per cycle
+    t = Term(cols=20, rows=5)
+    for pct in (10, 20, 30):
+        t.feed("\x1b]9;4;2;%d\x1b\\" % pct)
+    assert len(t.notifications) == 1, [e.label() for e in t.notifications.entries]
+    # RIS clears the screen, not the host's books (`_RESET_KEEP`)
+    t = Term(cols=20, rows=5)
+    t.shell_notify_secs = 7
+    t.graphics.measure = lambda _d: (8, 8)
+    t.feed("\x1b]9;9\x07")
+    t.now_ms = 0
+    t.feed("\x1b]133;C\x07")
+    t.now_ms = 5000
+    t.feed("\x1b]133;D;3\x07")
+    antes = (t.notifs, t.shell_notify_secs, len(t.notifications))
+    t.feed("\x1bc")
+    assert (t.notifs, t.shell_notify_secs, len(t.notifications)) == antes, antes
+    assert t.graphics.measure is not None, "RIS threw away the image size hook"
+    assert t.all_text().strip() == "", "RIS still clears the screen"
+    assert t.cmd_status is None, "half a C..D pair would report a duration that never was"
+    # how long a command took, past a minute
+    from . import term as modterm
+
+    assert modterm._dur_text(59.94) == "59.9 s", modterm._dur_text(59.94)
+    assert modterm._dur_text(65) == "1m 05s", modterm._dur_text(65)
 
 
 def output_viewer():
@@ -2424,16 +2449,22 @@ def media_transmission():
     assert 10 in t.graphics.images and not os.path.exists(tmp), "t=t com a marca apaga"
     # a marca fora do temporário não apaga: o caminho veio do filho
     assert not media.delete_allowed("/home/user/tty-graphics-protocol/x.png")
-    # the file must live *outside* the temp dirs: a relative name landing in the
-    # cwd made this check fail wherever the cwd was /tmp (bug 30)
-    fora = os.path.join(os.path.expanduser("~"), "tortty-check-tty-graphics-%d.png" % os.getpid())
+    # the file must live *outside* the temp dirs, and the choice cannot depend on
+    # the cwd or on HOME being outside them: a relative name made this check fail
+    # wherever the cwd was /tmp, and HOME is /tmp in containers (bug 30)
+    base = next(
+        d
+        for d in ("/var/tmp", os.path.expanduser("~"))
+        if os.path.isdir(d) and not d.startswith(tempfile.gettempdir())
+    )
+    abrigo = tempfile.mkdtemp(prefix="tortty-check-", dir=base)
+    fora = os.path.join(abrigo, "tortty-check-tty-graphics-protocol-%d.png" % os.getpid())
     with open(fora, "wb") as f:
         f.write(data)
     try:
         assert media.load(fora, True) == data and os.path.exists(fora)
     finally:
-        if os.path.exists(fora):
-            os.unlink(fora)
+        shutil.rmtree(abrigo, ignore_errors=True)
     # diretório nunca é figura, e com `t=t` nem é apagado
     assert media.load(d, True) is None and os.path.isdir(d)
     nome = "tortty-check-%d" % os.getpid()
